@@ -1440,7 +1440,9 @@ const localPreview = createLocalPreviewService({
     ? [path.join(transactionRepoRoot, 'public'), path.join(repoRoot, 'public')]
     : [path.join(repoRoot, 'public')],
   runtimeDir: path.join(repoRoot, '.admin-runtime', 'local-preview'),
-  origin: `http://${config.ADMIN_API_HOST}:${config.ADMIN_API_PORT}`
+  // The saved page and its module/font requests must use the trusted editor
+  // origin through its existing API proxy, rather than the backend-only port.
+  origin: `http://${config.ADMIN_UI_HOST.includes(':') ? `[${config.ADMIN_UI_HOST}]` : config.ADMIN_UI_HOST}:${config.ADMIN_UI_PORT}`
 });
 await localPreview.initialize();
 
