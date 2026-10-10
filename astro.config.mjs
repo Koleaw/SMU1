@@ -137,6 +137,9 @@ export default defineConfig({
       assetsInlineLimit: (filePath) => /\.(?:m?js)$/.test(filePath) ? false : undefined
     },
     server: {
+      // Temporary saved-page builds must not restart the live editor or discard
+      // its in-flight preview request when their config/tsconfig files appear.
+      watch: { ignored: ['**/.admin-runtime/**'] },
       proxy: {
         '/api/admin': {
           target: adminApiProxyTarget,

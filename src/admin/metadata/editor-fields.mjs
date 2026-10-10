@@ -268,8 +268,8 @@ export const EDITOR_GROUPS = Object.freeze({
         required: true,
         options: [['standard', 'Обычная карточка'], ['premium', 'Расширенная проектная подача']]
       }),
-      area('shortDescription', 'Краткое описание', { required: true, maxLength: 360 }),
-      area('leadText', 'Основной вводный текст', { required: true }),
+      area('shortDescription', 'Краткое описание в каталоге', { required: true, maxLength: 360 }),
+      area('leadText', 'Вводный текст на странице изделия', { required: true }),
       area('description', 'Подробное описание')
     ]),
     group('visibility', 'Состояние материала', [
@@ -331,10 +331,10 @@ export const EDITOR_GROUPS = Object.freeze({
       area('result', 'Результат')
     ]),
     group('visibility', 'Состояние материала', [toggle('isActive', 'Показывать объект', 'Скрытый объект можно сохранить и продолжить заполнять.')]),
-    group('photos', 'Обложка и галерея', [
-      media('coverImage', 'Обложка', { role: 'cover', hint: 'Выбирается явно и не меняется от первой новой загрузки.' }),
+    group('photos', 'Исходные фотографии объекта', [
+      media('coverImage', 'Совместимая обложка', { role: 'cover', hint: 'Для публичной страницы выберите обложку архива в визуальном редакторе. Это поле хранится для совместимости.' }),
       media('image', 'Совместимое основное фото', { advanced: true, role: 'legacy-cover' }),
-      gallery('gallery', 'Галерея', { itemKind: 'project', role: 'gallery' }),
+      gallery('gallery', 'Исходная галерея', { itemKind: 'project', role: 'gallery', hint: 'После сохранения откройте объект в визуальном редакторе и назначьте фотографиям публичные роли и порядок.' }),
       gallery('images', 'Дополнительная совместимая галерея', { advanced: true, itemKind: 'project', role: 'gallery' })
     ]),
     group('details', 'Подробности', [

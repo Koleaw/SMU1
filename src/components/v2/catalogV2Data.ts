@@ -24,7 +24,7 @@ export interface CatalogV2Links {
   productHrefs: Record<string, string>;
 }
 
-export const loadCatalogV2Snapshot = async (): Promise<CatalogV2Snapshot> => {
+export const loadCatalogV2Snapshot = async (localProductSlug = ''): Promise<CatalogV2Snapshot> => {
   const [sectionEntries, categoryEntries, productEntries] = await Promise.all([
     getCollection('product-sections'),
     getCollection('product-categories'),
@@ -41,7 +41,7 @@ export const loadCatalogV2Snapshot = async (): Promise<CatalogV2Snapshot> => {
     .sort((a, b) => (a.order - b.order) || a.title.localeCompare(b.title, 'ru'));
   const products = productEntries
     .map(({ data }) => data)
-    .filter((item) => item.isActive)
+    .filter((item) => item.isActive || item.slug === localProductSlug)
     .sort((a, b) => (a.order - b.order) || a.title.localeCompare(b.title, 'ru'));
 
   const sectionsBySlug = new Map(sections.map((item) => [item.slug, item]));

@@ -200,7 +200,9 @@ function validateSpecialFields(collection, value) {
   for (const field of REQUIRED_TEXT_FIELDS[collection] || []) {
     if (typeof value?.[field] !== 'string' || !value[field].trim()) {
       const message = `${field}: обязательное поле пустое.`;
-      if (field === 'image' || field === 'placeholderLabel') warnings.push(message);
+      // Local Save allows incomplete hidden drafts. Their own export must be
+      // importable too; schema/type errors and public completeness still block.
+      if (field === 'image' || field === 'placeholderLabel' || value?.isActive === false) warnings.push(message);
       else errors.push(message);
     }
   }

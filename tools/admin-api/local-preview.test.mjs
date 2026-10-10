@@ -149,3 +149,35 @@ test('startup cleanup removes only controlled incomplete or corrupt preview toke
   await assert.rejects(() => fs.access(corrupt), { code: 'ENOENT' });
   assert.equal(await fs.readFile(sentinel, 'utf8'), 'keep');
 });
+
+test('local preview uses isolated saved content, settings and originals without changing source data', async (t) => {
+  const root = await fixture(t);
+  const isolated = path.join(root, 'isolated');
+  await fs.mkdir(path.join(isolated, 'projects'), { recursive: true });
+  await fs.mkdir(path.join(isolated, 'public', 'uploads'), { recursive: true });
+  await fs.mkdir(path.join(root, 'src', 'data'), { recursive: true });
+  const saved = { title: 'Saved isolated title', slug: 'new-project', isActive: false };
+  await fs.writeFile(path.join(isolated, 'projects', 'new-project.json'), JSON.stringify(saved));
+  await fs.writeFile(path.join(isolated, 'navigation.json'), '[{"title":"Saved navigation","href":"/"}]');
+  await fs.writeFile(path.join(isolated, 'public', 'uploads', 'new.jpg'), 'original-photo-bytes');
+  const service = createLocalPreviewService({
+    repoRoot: root, contentRoot: isolated,
+    singletons: { navigation: { path: path.join(isolated, 'navigation.json') } },
+    publicRoots: [path.join(isolated, 'public'), path.join(root, 'public')],
+    buildRunner: async ({ workspace }) => {
+      const selected = JSON.parse(await fs.readFile(path.join(workspace, 'src/content/projects/new-project.json'), 'utf8'));
+      assert.equal(selected.title, saved.title);
+      assert.equal(selected.isActive, true);
+      assert.deepEqual(JSON.parse(await fs.readFile(path.join(workspace, 'src/data/navigation.json'), 'utf8')), [{ title: 'Saved navigation', href: '/' }]);
+      await assert.rejects(fs.access(path.join(workspace, 'src/content/projects/hidden.json')), { code: 'ENOENT' });
+      const output = path.join(workspace, 'dist/vypolnennye-obekty/new-project');
+      await fs.mkdir(output, { recursive: true });
+      await fs.writeFile(path.join(output, 'index.html'), selected.title);
+    }
+  });
+  const result = await service.build({ collection: 'projects', slug: saved.slug, owner: 'qa' });
+  const asset = await service.resolveAsset({ token: result.token, relativePath: 'uploads/new.jpg', owner: 'qa' });
+  assert.equal(asset.bytes.toString(), 'original-photo-bytes');
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(isolated, 'projects/new-project.json'), 'utf8')), saved);
+  assert.equal(JSON.parse(await fs.readFile(path.join(root, 'src/content/projects/hidden.json'), 'utf8')).isActive, false);
+});

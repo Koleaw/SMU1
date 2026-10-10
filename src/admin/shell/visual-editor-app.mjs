@@ -26,6 +26,7 @@ import {
 } from '../state/direction-presentation-editor.mjs';
 import { reorderEntityPages } from '../state/entity-reorder.mjs';
 import { createMediaScheduler } from '../../../tools/admin-api/media-scheduler.mjs';
+import { projectPresentationForMedia } from '../media/media-selection.mjs';
 import { createOverlayRenderGuard } from './overlay-render-guard.mjs';
 import { homePosterControlLayout } from './home-poster-control.mjs';
 import { COLLECTION_KEYS as COLLECTIONS } from '../../../tools/admin-api/content-registry.mjs';
@@ -5550,7 +5551,7 @@ export async function startVisualEditor() {
         : item.canonicalPath || item.lease.canonicalPath);
       if (record.collection === 'projects') {
         const rawItems = usable.map((item) => ({ src: item.canonicalPath || item.lease.canonicalPath, alt: item.alt || '', caption: item.caption || '' }));
-        const presentation = { ...(content.presentation || {}) };
+        const presentation = projectPresentationForMedia(content.presentation);
         presentation.publicGallery = selected.filter((item) => mediaItemRoles(item).includes('gallery')).map((item) => item.canonicalPath || item.lease.canonicalPath);
         presentation.archiveCoverMedia = selected.find((item) => mediaItemRoles(item).some((role) => ['cover', 'archive'].includes(role)))?.canonicalPath
           || selected.find((item) => mediaItemRoles(item).some((role) => ['cover', 'archive'].includes(role)))?.lease?.canonicalPath || '';

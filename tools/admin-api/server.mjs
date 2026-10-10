@@ -1433,8 +1433,13 @@ const contentJson = createContentJsonService({
   transactionService: contentTransactions
 });
 const localPreview = createLocalPreviewService({
-  repoRoot: transactionRepoRoot,
-  runtimeDir: path.join(transactionRepoRoot, '.admin-runtime', 'local-preview'),
+  repoRoot,
+  contentRoot,
+  singletons: TRANSACTION_SINGLETONS,
+  publicRoots: process.env.ADMIN_TEST_CONTENT_ROOT
+    ? [path.join(transactionRepoRoot, 'public'), path.join(repoRoot, 'public')]
+    : [path.join(repoRoot, 'public')],
+  runtimeDir: path.join(repoRoot, '.admin-runtime', 'local-preview'),
   origin: `http://${config.ADMIN_API_HOST}:${config.ADMIN_API_PORT}`
 });
 await localPreview.initialize();

@@ -111,6 +111,23 @@ test('merge keeps omitted fields and diff reports array additions/removals', () 
   assert.deepEqual(diff.removed, ['old']);
 });
 
+test('hidden saved drafts round-trip without requiring public copy, while active incomplete imports stay blocked', async (t) => {
+  const f = await fixture();
+  t.after(f.cleanup);
+  const draft = project('hidden-draft', { isActive: false, city: '', shortDescription: '', whatWasDone: '', seoTitle: '', seoDescription: '' });
+  await f.write('projects', draft.slug, draft);
+  const exported = await f.service.exportCollection('projects');
+  const preview = await f.service.preview({ owner: 'admin', collection: 'projects', scope: 'collection', writeMode: 'merge', rawJson: JSON.stringify(exported.payload) });
+  assert.equal(preview.result, 'ready');
+  assert.equal(preview.canApply, false);
+  assert.deepEqual(preview.errors, []);
+  assert.ok(preview.warnings.length);
+  const active = await f.service.preview({ owner: 'admin', collection: 'projects', scope: 'single', currentSlug: draft.slug, rawJson: JSON.stringify({ ...draft, isActive: true }) });
+  assert.equal(active.canApply, false);
+  assert.ok(active.errors.length);
+  assert.deepEqual((await f.service.exportSingle('projects', draft.slug)).payload, draft);
+});
+
 test('projects schema accepts legacy and expanded cases with flexible text fields', () => {
   assert.equal(contentSchemas.projects.safeParse(project('legacy')).success, true);
   const expanded = project('expanded', {

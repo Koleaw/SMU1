@@ -27,3 +27,13 @@ export function planCanonicalMediaSelection(items, leasesByClientId) {
     omittedDuplicates: Object.freeze(omittedDuplicates)
   });
 }
+export function projectPresentationForMedia(value = {}) {
+  return {
+    publicGallery: [],
+    archiveCoverPosition: '50% 50%',
+    archiveCoverOrientation: 'landscape',
+    detailHeroPosition: '50% 50%',
+    relatedDirections: [],
+    ...structuredClone(value)
+  };
+}

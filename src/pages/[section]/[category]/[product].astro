@@ -1,5 +1,6 @@
 ---
 import CatalogProductV2 from '../../../components/v2/CatalogProductV2.astro';
+import { isLocalAdminCanvas } from '../../../admin/bindings/adminBinding';
 import {
   createCatalogV2Links,
   loadCatalogV2Snapshot,
@@ -26,7 +27,7 @@ const props = Astro.props as { sectionSlug?: string; categorySlug?: string; prod
 const sectionSlug = props.sectionSlug || String(Astro.params.section || '');
 const categorySlug = props.categorySlug || String(Astro.params.category || '');
 const productSlug = props.productSlug || String(Astro.params.product || '');
-const snapshot = await loadCatalogV2Snapshot();
+const snapshot = await loadCatalogV2Snapshot(isLocalAdminCanvas(Astro.url) ? productSlug : '');
 const route = snapshot.productRoutes.find((item) => (
   item.section.slug === sectionSlug
   && item.category.slug === categorySlug

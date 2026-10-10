@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { planCanonicalMediaSelection } from './media-selection.mjs';
+import { planCanonicalMediaSelection, projectPresentationForMedia } from './media-selection.mjs';
+import { contentSchemas } from '../../content-schemas.mjs';
+import { createDraftDefaults } from '../metadata/editor-fields.mjs';
+
+test('first visual photo selection creates valid project presentation and preserves existing roles and layout', () => {
+  const draft = createDraftDefaults('projects', { title: 'Новый объект' });
+  const presentation = projectPresentationForMedia(draft.presentation);
+  presentation.publicGallery = ['/uploads/new.jpg'];
+  presentation.archiveCoverMedia = '/uploads/new.jpg';
+  assert.equal(contentSchemas.projects.safeParse({ ...draft, presentation }).success, true);
+  const existing = { ...presentation, archiveCoverPosition: '25% 70%', mediaRoles: { '/uploads/new.jpg': ['proof'] } };
+  const next = projectPresentationForMedia(existing);
+  assert.deepEqual(next, existing);
+  next.mediaRoles['/uploads/new.jpg'].push('hero');
+  assert.deepEqual(existing.mediaRoles['/uploads/new.jpg'], ['proof']);
+});
 
 function lease(clientId, canonicalPath) {
   return { clientId, canonicalPath };

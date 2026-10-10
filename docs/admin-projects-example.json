@@ -16,6 +16,10 @@
       "presentation": {
         "archiveCoverMedia": "/uploads/project-da0872c68d9a09f0a7d2f995.jpg",
         "detailHeroMedia": "/uploads/project-13f617982c8070a1abe2c203.jpg",
+        "archiveCoverPosition": "50% 50%",
+        "archiveCoverOrientation": "landscape",
+        "detailHeroPosition": "50% 50%",
+        "relatedDirections": [],
         "publicGallery": [
           "/uploads/project-da0872c68d9a09f0a7d2f995.jpg",
           "/uploads/project-13f617982c8070a1abe2c203.jpg"

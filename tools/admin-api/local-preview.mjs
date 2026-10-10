@@ -83,6 +83,9 @@ async function defaultBuildRunner(options) {
 
 export function createLocalPreviewService(options = {}) {
   const repoRoot = path.resolve(options.repoRoot || process.cwd());
+  const contentRoot = path.resolve(options.contentRoot || path.join(repoRoot, 'src', 'content'));
+  const singletons = options.singletons || {};
+  const publicRoots = (options.publicRoots || [path.join(repoRoot, 'public')]).map((directory) => path.resolve(directory));
   const runtimeDir = path.resolve(options.runtimeDir || path.join(repoRoot, '.admin-runtime', 'local-preview'));
   if (!contained(repoRoot, runtimeDir) || runtimeDir === repoRoot) {
     throw new LocalPreviewError('LOCAL_PREVIEW_RUNTIME_INVALID', 'Runtime local preview должен находиться в отдельном каталоге внутри repo.', { status: 500 });
@@ -221,13 +224,29 @@ export function createLocalPreviewService(options = {}) {
 
   async function prepareWorkspace(workspace) {
     await fs.mkdir(workspace, { recursive: true, mode: 0o700 });
-    await fs.cp(path.join(repoRoot, 'src'), path.join(workspace, 'src'), { recursive: true, force: true });
+    const sourceContentRoot = path.join(repoRoot, 'src', 'content');
+    await fs.cp(path.join(repoRoot, 'src'), path.join(workspace, 'src'), {
+      recursive: true, force: true, filter: (source) => path.resolve(source) !== sourceContentRoot
+    });
+    await fs.cp(contentRoot, path.join(workspace, 'src', 'content'), { recursive: true, force: true });
+    for (const name of ['navigation', 'yandex']) {
+      if (singletons[name]?.path) await fs.copyFile(singletons[name].path, path.join(workspace, 'src', 'data', `${name}.json`));
+    }
+    // The current Astro config imports these integrations even for a local build.
+    for (const relative of ['tools/admin-api/exact-prerender-integration.mjs', 'tools/qa/isolated-media-preview.mjs']) {
+      const source = path.join(repoRoot, relative);
+      if (!await fs.stat(source).catch((error) => { if (error.code === 'ENOENT') return null; throw error; })) continue;
+      const destination = path.join(workspace, relative);
+      await fs.mkdir(path.dirname(destination), { recursive: true });
+      await fs.copyFile(source, destination);
+    }
     for (const filename of ['package.json', 'package-lock.json', 'tsconfig.json']) {
       await fs.copyFile(path.join(repoRoot, filename), path.join(workspace, filename));
     }
     const baseConfig = await fs.readFile(path.join(repoRoot, 'astro.config.mjs'), 'utf8');
     await fs.writeFile(path.join(workspace, 'astro.base.config.mjs'), baseConfig, 'utf8');
-    await fs.writeFile(path.join(workspace, 'astro.config.mjs'), "import base from './astro.base.config.mjs';\nexport default { ...base, publicDir: false };\n", 'utf8');
+    await fs.mkdir(path.join(workspace, 'public'), { recursive: true });
+    await fs.writeFile(path.join(workspace, 'astro.config.mjs'), "import base from './astro.base.config.mjs';\nexport default { ...base, publicDir: './public' };\n", 'utf8');
     await fs.symlink(path.join(repoRoot, 'node_modules'), path.join(workspace, 'node_modules'), 'junction');
   }
 
@@ -334,9 +353,15 @@ export function createLocalPreviewService(options = {}) {
     let filePath = htmlCandidate;
     try { await fs.access(filePath); }
     catch {
-      const publicRoot = path.join(repoRoot, 'public');
-      filePath = path.join(publicRoot, clean);
-      if (!clean || !contained(publicRoot, filePath)) throw new LocalPreviewError('LOCAL_PREVIEW_ASSET_NOT_FOUND', 'Файл preview не найден.', { status: 404 });
+      filePath = '';
+      for (const publicRoot of publicRoots) {
+        const candidate = path.join(publicRoot, clean);
+        if (clean && contained(publicRoot, candidate) && (await fs.lstat(candidate).catch(() => null))?.isFile()) {
+          filePath = candidate;
+          break;
+        }
+      }
+      if (!filePath) throw new LocalPreviewError('LOCAL_PREVIEW_ASSET_NOT_FOUND', 'Файл preview не найден.', { status: 404 });
     }
     const stat = await fs.lstat(filePath).catch(() => null);
     if (!stat?.isFile() || stat.isSymbolicLink()) throw new LocalPreviewError('LOCAL_PREVIEW_ASSET_NOT_FOUND', 'Файл preview не найден.', { status: 404 });
