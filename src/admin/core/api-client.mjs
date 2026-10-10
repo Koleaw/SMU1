@@ -178,7 +178,7 @@ export function createAdminApiClient({
     exactValidationRun: (runId) => request(`/validation/runs/${encodeURIComponent(runId)}`),
     history: () => request('/history'),
     exportFullSite: () => download('/json-export/full-site'),
-    exportCatalog: () => download('/export-catalog'),
+    exportCatalog: () => download('/json-export/products'),
     importPreview: ({ rawJson, scope = 'full-site', collection = '', currentSlug = '', writeMode = 'merge' }) => request('/json-import/preview', {
       method: 'POST', body: JSON.stringify({ rawJson, scope, collection, currentSlug, writeMode, recoveryClientId })
     }),

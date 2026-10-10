@@ -16,8 +16,8 @@ export function renderDataTools({ root, api, notifications, onApplied, onOpenRec
   const page = element('div', { className: 'admin-page', attrs: { id: 'adminJsonTools' } });
   const fileInput = element('input', { attrs: { id: 'adminJsonImportFile', type: 'file', accept: '.json,application/json' } });
   const mode = element('select', { attrs: { 'aria-label': 'Режим импорта' } }, [
-    element('option', { text: 'Объединить — ничего не удалять', attrs: { value: 'merge' } }),
-    element('option', { text: 'Заменить набор — требуется отдельное подтверждение', attrs: { value: 'replace' } })
+    element('option', { text: 'Объединить — сохранить отсутствующие поля', attrs: { value: 'merge' } }),
+    element('option', { text: 'Заменить записи из файла — с подтверждением', attrs: { value: 'replace' } })
   ]);
   const report = element('div', { className: 'admin-section-stack' });
   const applyButton = element('button', { className: 'admin-btn admin-btn--primary', disabled: true, attrs: { id: 'adminJsonImportApply', type: 'button' } }, ['Применить проверенный план']);
@@ -31,29 +31,54 @@ export function renderDataTools({ root, api, notifications, onApplied, onOpenRec
       const file = fileInput.files?.[0];
       if (!file) return notifications.toast('Сначала выберите JSON-файл.', { type: 'info' });
       previewButton.disabled = true;
+      applyButton.disabled = true;
+      preview = null;
+      fileInput.disabled = true;
+      mode.disabled = true;
       clear(report);
       report.append(element('div', { className: 'admin-skeleton', style: 'height:96px' }));
       try {
-        preview = await api.importPreview({ rawJson: await file.text(), writeMode: mode.value });
+        let rawJson = await file.text();
+        const payload = JSON.parse(rawJson);
+        // Use the existing backend envelopes, including earlier catalog downloads.
+        let scope = 'full-site';
+        let collection = '';
+        if (payload?.type === 'catalog_export' && payload.version === 1 && Array.isArray(payload.products)) {
+          collection = 'products';
+          rawJson = JSON.stringify({ type: 'smu1_content_collection', version: 1, collection, items: payload.products });
+          scope = 'collection';
+        } else if (payload?.type === 'smu1_content_collection') {
+          scope = 'collection';
+          collection = payload.collection;
+        }
+        preview = await api.importPreview({ rawJson, scope, collection, writeMode: mode.value });
         previewMode = mode.value;
         clear(report);
-        const blockers = preview.blockers || preview.errors || [];
-        const changes = preview.changes || preview.plan?.changes || preview.diff || [];
+        const blockers = [...(preview.errors || []), ...(preview.blockers || [])];
+        const rows = preview.rows || [];
         report.append(
           element('div', { className: `admin-alert ${blockers.length ? 'admin-alert--error' : 'admin-alert--success'}` }, [
             icon(blockers.length ? 'error' : 'check'),
-            element('p', { text: blockers.length ? `Импорт заблокирован: ${blockers.length} ошибок.` : `План проверен. Изменений: ${changes.length || preview.summary?.changed || 0}. Ничего ещё не записано.` })
+            element('p', { text: blockers.length ? 'Импорт заблокирован. Ничего не записано.' : `План проверен: создать ${preview.created || 0}, обновить ${preview.updated || 0}, без изменений ${preview.skipped || 0}. Ничего ещё не записано.` })
           ]),
+          element('div', { className: 'admin-section-stack' }, rows.map((row) => element('article', { className: 'admin-alert' }, [
+            element('div', {}, [
+              element('strong', { text: `${row.collection || row.singleton}/${row.slug || `#${row.index + 1}`} — ${{ create: 'создать', update: 'обновить', skip: 'без изменений' }[row.action] || row.action}` }),
+              element('p', { text: [`Изменить: ${(row.changed || []).join(', ') || '—'}`, `Добавить: ${(row.added || []).join(', ') || '—'}`, `Убрать: ${(row.removed || []).join(', ') || '—'}`].join(' · ') })
+            ])
+          ]))),
+          ...blockers.map((issue) => element('p', { className: 'admin-alert admin-alert--error', text: typeof issue === 'string' ? issue : issue.userMessage || issue.message || issue.code })),
+          ...(preview.warnings || []).map((issue) => element('p', { className: 'admin-alert admin-alert--warning', text: typeof issue === 'string' ? issue : issue.message || issue.code })),
           element('details', { className: 'admin-details' }, [element('summary', { text: 'Технический отчёт preview' }), element('pre', { className: 'admin-json-editor', text: JSON.stringify(preview, null, 2), attrs: { tabindex: '0' } })])
         );
         downloadReportButton.hidden = false;
-        applyButton.disabled = Boolean(blockers.length || !preview.operationId);
+        applyButton.disabled = Boolean(blockers.length || !preview.canApply || !preview.operationId);
       } catch (error) {
         clear(report);
         report.append(element('div', { className: 'admin-alert admin-alert--error' }, [icon('error'), element('p', { text: error.message })]));
         applyButton.disabled = true;
         downloadReportButton.hidden = true;
-      } finally { previewButton.disabled = false; }
+      } finally { previewButton.disabled = false; fileInput.disabled = false; mode.disabled = false; }
     } }
   }, ['Сначала проверить файл']);
 
@@ -83,8 +108,8 @@ export function renderDataTools({ root, api, notifications, onApplied, onOpenRec
     if (previewMode === 'replace') {
       const answer = await confirmAction?.({
         title: 'Подтвердить замену набора данных?',
-        copy: 'Все удаления и обновления из проверенного плана будут применены одной восстановимой транзакцией. Тестовый сайт не обновится.',
-        details: [`Операция: ${preview.operationId}`, `Изменений: ${(preview.changes || preview.diff || []).length || preview.summary?.changed || 0}`],
+        copy: 'Записи из файла заменятся полностью, включая отсутствующие в JSON поля. Записи вне файла сохранятся. План применяется одной восстановимой транзакцией. Тестовый сайт не обновится.',
+        details: [`Операция: ${preview.operationId}`, `Создать: ${preview.created || 0}; обновить: ${preview.updated || 0}`],
         danger: true,
         confirmLabel: 'Применить замену',
         inputLabel: 'Введите ЗАМЕНИТЬ',
@@ -135,7 +160,7 @@ export function renderDataTools({ root, api, notifications, onApplied, onOpenRec
       ])
     ])]),
     element('section', { className: 'admin-card', style: 'margin-top:18px' }, [element('div', { className: 'admin-card__header' }, [element('h2', { text: 'Импорт JSON' })]), element('div', { className: 'admin-card__body admin-section-stack' }, [
-      element('p', { text: 'Файл сначала проверяется без записи. Только затем создаётся одна crash-recoverable локальная транзакция; публикация не запускается.' }),
+      element('p', { text: 'Принимается экспорт всего сайта или коллекция smu1_content_collection (например, products или projects). slug — постоянный ID: совпадающий обновляет запись, новый создаёт её. Отсутствующие поля в режиме объединения сохраняются. Указанный массив заменяет весь список; [] явно очищает его. Сначала проверьте план; публикация не запускается.' }),
       fileInput,
       mode,
       element('div', { className: 'admin-quick-actions' }, [previewButton, applyButton, downloadReportButton]),

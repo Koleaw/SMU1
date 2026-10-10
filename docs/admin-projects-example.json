@@ -1,0 +1,34 @@
+{
+  "type": "smu1_content_collection",
+  "version": 1,
+  "collection": "projects",
+  "items": [
+    {
+      "slug": "primer-dvor-2026",
+      "title": "Пример: благоустройство двора",
+      "city": "Курган",
+      "shortDescription": "Замените на краткое описание объекта.",
+      "whatWasDone": "Замените на фактически выполненные работы.",
+      "gallery": [
+        "/uploads/project-da0872c68d9a09f0a7d2f995.jpg",
+        "/uploads/project-13f617982c8070a1abe2c203.jpg"
+      ],
+      "presentation": {
+        "archiveCoverMedia": "/uploads/project-da0872c68d9a09f0a7d2f995.jpg",
+        "detailHeroMedia": "/uploads/project-13f617982c8070a1abe2c203.jpg",
+        "publicGallery": [
+          "/uploads/project-da0872c68d9a09f0a7d2f995.jpg",
+          "/uploads/project-13f617982c8070a1abe2c203.jpg"
+        ]
+      },
+      "order": 100,
+      "isActive": false,
+      "seoTitle": "Пример объекта — СМУ-1",
+      "seoDescription": "Замените на описание объекта."
+    },
+    {
+      "slug": "blagoustroystvo-naberezhnoy-reki-tobol",
+      "shortDescription": "Пример обновления описания — замените своим текстом."
+    }
+  ]
+}
