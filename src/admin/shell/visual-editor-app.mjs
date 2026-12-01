@@ -1,4 +1,5 @@
 import { createAdminApiClient, AdminApiError } from '../core/api-client.mjs';
+import { labelForPath } from '../metadata/content-coverage-registry.mjs';
 import { handleVisualEditorEscape } from '../core/editor-escape.mjs';
 import { createDraftStore } from '../state/draft-store.mjs';
 import {
@@ -235,8 +236,8 @@ function fieldLabel(path) {
     coverImage: 'Обложка', phonePrimary: 'Основной телефон', phoneSecondary: 'Дополнительный телефон',
     telegram: 'Telegram', email: 'Электронная почта', address: 'Адрес', legalAddress: 'Юридический адрес'
   };
-  const last = String(path || '').split('.').filter(Boolean).at(-1) || path;
-  return labels[last] || String(last || 'Поле').replace(/([a-z])([A-Z])/g, '$1 $2');
+  const last = String(path || '').replace(/\[\d*\]/gu, '').split('.').filter(Boolean).at(-1);
+  return last ? (labels[last] || labelForPath(last)) : 'Поле';
 }
 
 export function relationTargetCollections(binding) {

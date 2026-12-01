@@ -1016,7 +1016,7 @@ const isLegacyPath = (owner, path) => {
   return false;
 };
 
-const labelForPath = (path) => {
+export const labelForPath = (path) => {
   const leaf = path.replaceAll('[]', '').split('.').at(-1);
   return FIELD_LABELS[leaf] ?? `Поле «${leaf}»`;
 };
