@@ -205,6 +205,7 @@ export function mergePublicActionShards(reports, {
         ...first.evidence.browserSafety,
         mode: 'public-read-only',
         intercepted,
+        isolatedDocuments: ordered.flatMap(report => report.evidence.browserSafety.isolatedDocuments || []),
         navigationDialogs,
         workers: shardEvidence.map((item) => ({ index: item.index, origin: item.origin }))
       },

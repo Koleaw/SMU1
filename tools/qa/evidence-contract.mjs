@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { validIsolatedContactWidget } from './contact-widget-isolation.mjs';
 import { adminControlPostcondition } from './admin-action-state.mjs';
 import {
   buildExpectedRouteModel,
@@ -254,6 +255,9 @@ export function validatePublicActionEvidence(report, {
   }
   if ((report?.evidence?.browserSafety?.intercepted || []).some((request) => request.reason === 'state-changing-request'
     || /formspree\.io|web3forms\.com/iu.test(request.url || ''))) issues.push('public-actions:blocked-side-effect-attempt');
+  if ((report?.evidence?.browserSafety?.isolatedDocuments || []).some(entry => !validIsolatedContactWidget(entry))) {
+    issues.push('public-actions:invalid-isolated-widget-document');
+  }
   const manifest = validateManifest(report, 'public-actions', authoritativeRoutes);
   issues.push(...manifest.issues);
   const expected = manifest.expected;

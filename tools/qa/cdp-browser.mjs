@@ -152,12 +152,14 @@ export async function createDistServer({ distRoot, basePath = '/', cacheStaticAs
 }
 
 export class CdpBrowser {
-  constructor({ chromePath, headful = false, safetyMode = 'public-read-only', commandTimeoutMs = 30_000 } = {}) {
+  constructor({ chromePath, headful = false, safetyMode = 'public-read-only', isolateDocuments = null, commandTimeoutMs = 30_000 } = {}) {
     this.chromePath = chromePath || preferredChromePath({ headful });
     this.headful = headful;
     this.safetyMode = safetyMode;
     this.commandTimeoutMs = commandTimeoutMs;
     this.safetyIntercepts = [];
+    this.isolateDocuments = isolateDocuments;
+    this.isolatedDocuments = [];
     this.navigationDialogs = [];
     this.actionDialogs = [];
     this.activeDialogContext = null;
@@ -266,7 +268,9 @@ export class CdpBrowser {
       '*mc.yandex.ru*', '*google-analytics.com*', '*googletagmanager.com*', '*formspree.io*', '*api.web3forms.com*'
     ] });
     await this.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] });
-    this.on('Fetch.requestPaused', ({ requestId, request }) => {
+    const isolate = this.safetyMode === 'public-read-only' && this.isolateDocuments?.(this);
+    this.on('Fetch.requestPaused', (paused) => {
+      const { requestId, request } = paused;
       const method = String(request?.method || 'GET').toUpperCase();
       const url = String(request?.url || '');
       const analyticsOrForm = ANALYTICS_OR_FORM_URL.test(url);
@@ -277,7 +281,14 @@ export class CdpBrowser {
         : this.safetyMode === 'admin-no-release'
           ? analyticsOrForm || adminRelease
           : analyticsOrForm;
-      if (block) {
+      // Mutations, lead attempts and analytics always take the normal strict path.
+      const isolated = !block && method === 'GET' && paused.resourceType === 'Document' && isolate && isolate(paused);
+      if (isolated) {
+        const observed = { ...isolated, blockConfirmed: false };
+        this.isolatedDocuments.push(observed);
+        this.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' })
+          .then(() => { observed.blockConfirmed = true; }).catch(() => {});
+      } else if (block) {
         this.safetyIntercepts.push({ method, url, reason: analyticsOrForm ? 'analytics-or-form' : adminRelease ? 'admin-release' : 'state-changing-request' });
         this.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
       } else {
@@ -311,6 +322,7 @@ export class CdpBrowser {
       analyticsAndFormPattern: ANALYTICS_OR_FORM_URL.source,
       adminReleasePattern: ADMIN_RELEASE_URL.source,
       intercepted: this.safetyIntercepts.slice(),
+      ...(this.isolateDocuments ? { isolatedDocuments: this.isolatedDocuments.slice() } : {}),
       navigationDialogs: this.navigationDialogs.slice(),
       actionDialogs: this.actionDialogs.slice()
     };

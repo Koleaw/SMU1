@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { classifyPublicAction, validateContactProtocol, parseToolStateHash } from './action-crawl-core.mjs';
+import { observeContactWidgetDocuments } from './contact-widget-isolation.mjs';
 import { exercisePublicSearch } from './public-search-probe.mjs';
 import { exerciseToolSemantics } from './tool-semantic-probe.mjs';
 import { evaluateGalleryViewport } from './gallery-viewport-contract.mjs';
@@ -137,7 +138,10 @@ const originValue = new URL(origin).origin;
 if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname)) {
   throw new Error(`Public action crawl accepts only loopback origins, received ${originValue}.`);
 }
-const browser = await new CdpBrowser({ headful: options.headful }).start();
+const browser = await new CdpBrowser({
+  headful: options.headful,
+  isolateDocuments: session => observeContactWidgetDocuments(session, origin + withBase('/kontakty/'))
+}).start();
 const context = { route: '', viewport: '', actionId: '' };
 const searchProbeCoverage = new Map();
 const events = [];
