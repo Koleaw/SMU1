@@ -205,7 +205,7 @@ const mimeTypes = {
   '.html': 'text/html; charset=utf-8', '.ico': 'image/x-icon', '.jpeg': 'image/jpeg',
   '.jpg': 'image/jpeg', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.mp4': 'video/mp4', '.png': 'image/png', '.svg': 'image/svg+xml', '.webm': 'video/webm',
-  '.webp': 'image/webp', '.xml': 'application/xml; charset=utf-8'
+  '.webp': 'image/webp', '.woff2': 'font/woff2', '.xml': 'application/xml; charset=utf-8'
 };
 
 const hrefFor = (route, base = primaryBase) => {
@@ -391,6 +391,21 @@ if (!options.externalOrigin) {
       ? [{ kind: 'temporary-base-build', basePath: options.githubBase, root: baseBuildRoot }]
       : [])
   ];
+  // Serve the immutable controller bundles and fonts from the artifact itself.
+  // Concurrent builds on a removable disk must not decide whether the 1.2s
+  // production watchdog fires in a normal-network test. The browser cache
+  // remains disabled, and the media fault injection below still owns latency.
+  const staticAssets = new Map();
+  for (const mount of mounts) {
+    for (const relativeDir of ['_astro', 'assets/fonts']) {
+      const directory = path.join(mount.root, relativeDir);
+      for (const file of await fs.promises.readdir(directory)) {
+        if (!/\.(?:m?js|css|woff2)$/i.test(file)) continue;
+        const filename = path.join(directory, file);
+        staticAssets.set(filename, await readFile(filename));
+      }
+    }
+  }
   server = createServer(async (request, response) => {
     try {
       const requestUrl = new URL(request.url || '/', origin);
@@ -414,12 +429,13 @@ if (!options.externalOrigin) {
         response.writeHead(403).end();
         return;
       }
-      let info = await stat(filename).catch(() => null);
+      const cachedAsset = staticAssets.get(filename);
+      let info = cachedAsset ? null : await stat(filename).catch(() => null);
       if (info?.isDirectory()) {
         filename = path.join(filename, 'index.html');
         info = await stat(filename).catch(() => null);
       }
-      if (!info?.isFile()) {
+      if (!cachedAsset && !info?.isFile()) {
         const fallback = await readFile(path.join(mountRoot, '404.html'));
         response.writeHead(404, {
           'cache-control': 'no-cache',
@@ -446,10 +462,10 @@ if (!options.externalOrigin) {
         }
       }
 
-      const body = request.method === 'HEAD' ? null : await readFile(filename);
+      const body = request.method === 'HEAD' ? null : cachedAsset ?? await readFile(filename);
       response.writeHead(200, {
         'cache-control': 'no-cache',
-        'content-length': String(info.size),
+        'content-length': String(cachedAsset?.length ?? info.size),
         'content-type': mimeTypes[path.extname(filename).toLowerCase()] || 'application/octet-stream'
       }).end(body || undefined);
     } catch (error) {
