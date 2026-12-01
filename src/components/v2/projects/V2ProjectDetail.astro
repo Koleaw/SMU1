@@ -110,7 +110,9 @@ const sectionNavItems = [
         <h1 data-v2-entrance-role="title-primary" {...binding('title', 'heading', { role: 'hero-title', stableItemId: `${project.slug}-hero-title` })}>{project.title}</h1>
         <V2ProjectMeta location={location} year={project.year} bindingOwner={{ collection: 'projects', slug: project.slug }} affectedRoutes={affectedRoutes} />
         <p class="v2-project-detail__lead" data-v2-entrance-role="lead" {...binding(project.result?.trim() ? 'result' : 'shortDescription', 'long-text', { projection: { kind: 'fallback', formula: 'result || shortDescription' } })}>{heroLead}</p>
-        <a class="v2-project-detail__back" href={withBase('/design-lab/v2/vypolnennye-obekty/')} data-v2-entrance-role="actions-meta" {...projectUiBinding('detailArchiveBackLabel', 'link-label')}>
+        <div class="v2-project-detail__hero-links">
+          <a class="v2-project-detail__back" href="#contact" {...projectUiBinding('detailNavContactLabel', 'link-label', { role: 'hero-contact' })}>{settings.projectUi.detailNavContactLabel}</a>
+          <a class="v2-project-detail__back" href={withBase('/design-lab/v2/vypolnennye-obekty/')} data-v2-entrance-role="actions-meta" {...projectUiBinding('detailArchiveBackLabel', 'link-label')}>
           {settings.projectUi.detailArchiveBackLabel}
         </a>
       </div>
@@ -252,7 +254,7 @@ const sectionNavItems = [
     description={settings.projectUi.detailContactDescription}
     primaryLabel={settings.projectUi.detailContactPrimaryLabel}
     secondaryLabel={settings.projectUi.detailContactSecondaryLabel}
-    secondaryHref="/design-lab/v2/vypolnennye-obekty/"
+    secondaryHref={`mailto:${settings.email}?subject=${encodeURIComponent('Похожий объект — ' + project.title)}`}
     eyebrowBinding={projectUiBinding('detailContactEyebrow')}
     titleBinding={projectUiBinding('detailContactTitle', 'heading')}
     descriptionBinding={projectUiBinding('detailContactDescription', 'long-text')}

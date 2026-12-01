@@ -1484,3 +1484,10 @@
     transform: none !important;
   }
 }
+
+.v2-project-detail__hero-links {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}

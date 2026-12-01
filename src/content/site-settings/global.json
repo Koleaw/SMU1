@@ -220,7 +220,7 @@
     "detailNavGalleryLabel": "Фотографии",
     "detailNavDirectionsLabel": "Направления",
     "detailNavContactLabel": "Обсудить задачу",
-    "detailWorkTitle": "Что было выполнено",
+    "detailWorkTitle": "Работы СМУ-1 на объекте",
     "detailFactsEyebrow": "Сведения об объекте",
     "detailFactsTitle": "Об объекте",
     "detailFactSummaryLabel": "Об объекте",
@@ -237,9 +237,9 @@
     "detailNextLabel": "Следующий объект",
     "detailContactEyebrow": "Прямая связь",
     "detailContactTitle": "Обсудим похожую задачу",
-    "detailContactDescription": "Кратко опишите объект и имеющиеся исходные материалы — обсудим задачу и подготовим расчёт.",
+    "detailContactDescription": "Пришлите чертёж или описание задачи. Укажите город, предполагаемые сроки и работы, которые хотите поручить СМУ-1.",
     "detailContactPrimaryLabel": "Написать в Telegram",
-    "detailContactSecondaryLabel": "Все выполненные объекты"
+    "detailContactSecondaryLabel": "Отправить ТЗ по почте"
   },
   "contactsPage": {
     "homeBreadcrumbLabel": "Главная",
