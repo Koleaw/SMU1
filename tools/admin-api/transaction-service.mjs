@@ -1270,17 +1270,25 @@ export function createContentTransactionService({
     }, restorePlan.mutations);
   }
 
+  // Opening a category requests its visible records together. Give overlapping
+  // readers one stable disk snapshot, then discard it before the next read.
+  let pendingRead;
+  function readCurrentCorpus() {
+    if (!pendingRead) {
+      pendingRead = engine.withStableRead(() => loadCorpus()).finally(() => { pendingRead = null; });
+    }
+    return pendingRead;
+  }
+
   async function readRecord(request = {}) {
     const collection = String(request.collection || '');
     const definition = getCollectionDefinition(collection);
     if (!definition) throw new ContentTransactionError('CONTENT_COLLECTION_UNKNOWN', 'Коллекция не разрешена.', { status: 404 });
     const slug = definition.fixedSlug || safeSlug(request.slug);
-    return engine.withStableRead(async () => {
-      const corpus = await loadCorpus();
-      const entry = corpus.entries.get(recordKey(collection, slug));
-      if (!entry) throw new ContentTransactionError('CONTENT_RECORD_NOT_FOUND', 'Запись не найдена.', { status: 404 });
-      return publicRecord(entry);
-    });
+    const corpus = await readCurrentCorpus();
+    const entry = corpus.entries.get(recordKey(collection, slug));
+    if (!entry) throw new ContentTransactionError('CONTENT_RECORD_NOT_FOUND', 'Запись не найдена.', { status: 404 });
+    return clone(publicRecord(entry));
   }
 
   async function withRecordStableRead(request = {}, callback) {
@@ -1302,12 +1310,10 @@ export function createContentTransactionService({
   async function readSingleton(request = {}) {
     const singleton = String(request.singleton || '');
     if (!getSingletonDefinition(singleton)) throw new ContentTransactionError('CONTENT_SINGLETON_UNKNOWN', 'Singleton не разрешён.', { status: 404 });
-    return engine.withStableRead(async () => {
-      const corpus = await loadCorpus();
-      const entry = corpus.singletons[singleton];
-      if (!entry) throw new ContentTransactionError('CONTENT_SINGLETON_NOT_FOUND', 'Singleton не найден.', { status: 404 });
-      return { singleton, content: clone(entry.content), revision: entry.revision };
-    });
+    const corpus = await readCurrentCorpus();
+    const entry = corpus.singletons[singleton];
+    if (!entry) throw new ContentTransactionError('CONTENT_SINGLETON_NOT_FOUND', 'Singleton не найден.', { status: 404 });
+    return { singleton, content: clone(entry.content), revision: entry.revision };
   }
 
   async function withStableRead(callback) {

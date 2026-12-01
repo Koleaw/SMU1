@@ -124,6 +124,47 @@ test('legal content requires a new explicit confirmation while ordinary global c
   assert.equal(ordinary.state, 'prepared');
 });
 
+test('overlapping category reads share one stable snapshot and the next read sees a committed edit', async (t) => {
+  const { createService } = await fixture(t);
+  let enteredApply;
+  let finishApply;
+  const applying = new Promise((resolve) => { enteredApply = resolve; });
+  const gate = new Promise((resolve) => { finishApply = resolve; });
+  const service = createService({ engineOptions: {
+    async faultInjector(event) {
+      if (event.phase === 'apply:after-journal-applying') {
+        enteredApply();
+        await gate;
+      }
+    }
+  } });
+  const key = { collection: 'products', slug: 'besedka-kofe' };
+  const [first, second, sibling] = await Promise.all([
+    service.readRecord(key), service.readRecord(key), service.readRecord({ ...key, slug: 'besedka-kub' })
+  ]);
+  assert.equal(first.revision, second.revision);
+  assert.notEqual(first.slug, sibling.slug);
+  first.content.title += ' updated';
+  assert.notEqual(first.content.title, second.content.title);
+  const change = context('read-snapshot');
+  const preview = await service.preview({ ...change, operations: [
+    { type: 'upsert-record', ...key, baseRevision: first.revision, content: first.content }
+  ] });
+  const writing = service.apply({ ...change, transactionId: preview.transactionId, payloadHash: preview.payloadHash });
+  await applying;
+  try {
+    await assert.rejects(service.readRecord(key), { code: 'TRANSACTION_LOCKED' });
+  } finally { finishApply(); }
+  await writing;
+  const after = await service.readRecord(key);
+  assert.equal(after.content.title, first.content.title);
+  assert.notEqual(after.revision, first.revision);
+  const other = await fixture(t);
+  const [local, separate] = await Promise.all([service.readRecord(key), other.service.readRecord(key)]);
+  assert.equal(local.revision, after.revision);
+  assert.equal(separate.revision, first.revision);
+});
+
 test('record snapshot callback stays inside the shared repository lease', async (t) => {
   const { service } = await fixture(t);
   const result = await service.withRecordStableRead(
