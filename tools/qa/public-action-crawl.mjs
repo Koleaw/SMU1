@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { classifyPublicAction, validateContactProtocol, parseToolStateHash } from './action-crawl-core.mjs';
 import { observeContactWidgetDocuments } from './contact-widget-isolation.mjs';
+import { createActionRegistry, describeActionTarget, prepareActionActivation } from './public-action-identity.mjs';
 import { exercisePublicSearch } from './public-search-probe.mjs';
 import { exerciseToolSemantics } from './tool-semantic-probe.mjs';
 import { evaluateGalleryViewport } from './gallery-viewport-contract.mjs';
@@ -163,41 +164,44 @@ browser.on('Network.requestWillBeSent', ({ request, type }) => {
   requests.push({ ...context, method: request.method, url: request.url, resourceType: type });
 });
 
-const registerExpression = `(() => {
-  const clean = (value) => String(value || '').replace(/\\s+/gu, ' ').trim();
-  const visible = (element) => {
-    const style = getComputedStyle(element); const rect = element.getBoundingClientRect();
-    const hiddenAncestor = element.closest('[hidden],[inert],[aria-hidden="true"]');
-    const closedDetails = element.closest('details:not([open])');
-    const concealedByDetails = closedDetails && element !== closedDetails.querySelector(':scope > summary') && !element.closest('summary');
-    return !hiddenAncestor && !concealedByDetails && style.display !== 'none' && style.visibility !== 'hidden'
-      && !element.hidden && rect.width > 0 && rect.height > 0;
-  };
-  const nameOf = (element) => clean(element.getAttribute('aria-label')
-    || (element.getAttribute('aria-labelledby') ? document.getElementById(element.getAttribute('aria-labelledby'))?.textContent : '')
-    || element.alt || element.textContent || element.title || element.value);
-  return Array.from(document.querySelectorAll('a[href],button,input,select,textarea,summary,details,video[controls],[role="button"],[tabindex]')).map((element) => {
-    let nextId = Number(document.documentElement.dataset.h6NextActionId || 1);
-    const id = element.dataset.h6ActionId || 'a' + nextId++;
-    element.dataset.h6ActionId = id;
-    document.documentElement.dataset.h6NextActionId = String(nextId);
-    return {
-      id, tag: element.tagName.toLowerCase(), role: element.getAttribute('role') || '', name: nameOf(element),
-      href: element.href || element.getAttribute('href') || '', type: element.type || '', target: element.target || '',
-      download: element.hasAttribute('download'), inForm: Boolean(element.closest('form')),
-      toolAction: element.dataset.action || '', toolField: Boolean(element.dataset.field || element.matches('[data-project-name],[data-maf-search],[data-maf-category]')),
-      formAction: element.formAction || element.closest('form')?.action || '', formMethod: element.formMethod || element.closest('form')?.method || '',
-      visible: visible(element), disabled: Boolean(element.disabled || element.getAttribute('aria-disabled') === 'true'),
-      selected: element.getAttribute('aria-current') === 'true' || element.getAttribute('aria-current') === 'page'
-        || element.getAttribute('aria-selected') === 'true' || element.getAttribute('aria-pressed') === 'true',
-      tabIndex: element.tabIndex, dataActions: [
-        ...Array.from(element.attributes).filter((item) => item.name.startsWith('data-') && item.name !== 'data-h6-action-id').map((item) => item.name),
-        ...(element.closest('[data-search-dialog]') ? ['data-public-search-control'] : []),
-        ...(element.closest('[data-tool-app]') ? ['data-public-tool-control'] : [])
-      ]
+const actionIds = new Map();
+const registerActions = async () => {
+  const actions = await browser.evaluate(`(() => {
+    const register = (${createActionRegistry})(${JSON.stringify([...actionIds])});
+    const describe = (${describeActionTarget});
+    const visible = (element) => {
+      const style = getComputedStyle(element); const rect = element.getBoundingClientRect();
+      const hiddenAncestor = element.closest('[hidden],[inert],[aria-hidden="true"]');
+      const closedDetails = element.closest('details:not([open])');
+      const concealedByDetails = closedDetails && element !== closedDetails.querySelector(':scope > summary') && !element.closest('summary');
+      return !hiddenAncestor && !concealedByDetails && style.display !== 'none' && style.visibility !== 'hidden'
+        && !element.hidden && rect.width > 0 && rect.height > 0;
     };
+    return Array.from(document.querySelectorAll('a[href],button,input,select,textarea,summary,details,video[controls],[role="button"],[tabindex]')).map((element) => {
+      const target = describe(element);
+      const { key, id } = register(element, target);
+      element.dataset.h6ActionId = id;
+      return {
+        id, key, ...target, target: element.target || '',
+        download: element.hasAttribute('download'), inForm: Boolean(element.closest('form')),
+        toolAction: element.dataset.action || '', toolField: Boolean(element.dataset.field || element.matches('[data-project-name],[data-maf-search],[data-maf-category]')),
+        formAction: element.formAction || element.closest('form')?.action || '', formMethod: element.formMethod || element.closest('form')?.method || '',
+        visible: visible(element), disabled: Boolean(element.disabled || element.getAttribute('aria-disabled') === 'true'),
+        selected: element.getAttribute('aria-current') === 'true' || element.getAttribute('aria-current') === 'page'
+          || element.getAttribute('aria-selected') === 'true' || element.getAttribute('aria-pressed') === 'true',
+        tabIndex: element.tabIndex, dataActions: [
+          ...Array.from(element.attributes).filter((item) => item.name.startsWith('data-') && item.name !== 'data-h6-action-id').map((item) => item.name),
+          ...(element.closest('[data-search-dialog]') ? ['data-public-search-control'] : []),
+          ...(element.closest('[data-tool-app]') ? ['data-public-tool-control'] : [])
+        ]
+      };
+    });
+})()`);
+  return actions.map(({ key, ...action }) => {
+    actionIds.set(key, action.id);
+    return action;
   });
-})()`;
+};
 const stateExpression = (id) => `(() => {
   const element = document.querySelector('[data-h6-action-id="${String(id).replaceAll('"', '\\"')}"]');
   if (!element) return null;
@@ -264,26 +268,28 @@ const settleInteractiveSurface = async () => {
   return false;
 };
 
+const activateAction = async (action, mode) => {
+  const { tag, role, name, href, type } = action;
+  const expected = { tag, role, name, href, type };
+  const activation = await browser.evaluate(`(${prepareActionActivation})(
+    document.querySelector('[data-h6-action-id="${action.id}"]'),
+    ${JSON.stringify(expected)}, ${JSON.stringify(mode)}, (${describeActionTarget})
+  )`);
+  if (activation.status === 'ready') {
+    if (mode === 'click') await browser.dispatchClick(activation.point);
+    else await browser.dispatchKey('Enter', { code: 'Enter' });
+  }
+  return activation;
+};
+
 const executeAction = async (action, mode) => {
   const before = await preparedActionState(action.id);
   if (!before?.visible || before.disabled || (mode === 'click' && !before.interactable)) return { mode, status: 'state-changed-before-execution', before };
   const eventIndex = events.length;
   const requestIndex = requests.length;
-  let focusPrepared = false;
-  if (mode === 'click') {
-    const point = await browser.evaluate(`(() => {
-      const element = document.querySelector('[data-h6-action-id="${action.id}"]');
-      element.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-      element.focus({ preventScroll: true });
-      const rect = element.getBoundingClientRect();
-      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, focused: document.activeElement === element };
-    })()`);
-    focusPrepared = Boolean(point.focused);
-    await browser.dispatchClick(point);
-  } else {
-    focusPrepared = await browser.evaluate(`(() => { const element = document.querySelector('[data-h6-action-id="${action.id}"]'); element?.focus({ preventScroll: true }); return document.activeElement === element; })()`);
-    await browser.dispatchKey('Enter', { code: 'Enter' });
-  }
+  const activation = await activateAction(action, mode);
+  if (activation.status !== 'ready') return { mode, status: activation.status, before, activation };
+  const focusPrepared = true;
   await new Promise((resolve) => setTimeout(resolve, 35));
   let searchSemantics = null;
   let searchOpenState = null;
@@ -308,6 +314,7 @@ const executeAction = async (action, mode) => {
     before,
     after,
     focusPrepared,
+    activatedTarget: activation.actual,
     observableChange,
     searchSemantics,
     searchOpenState,
@@ -352,7 +359,7 @@ const validateLink = (action, pageUrl) => {
 const restoreInitialPage = async (requestedUrl) => {
   await restorePublicBaseline(browser, { origin: originValue, requestedUrl });
   if (!await settleInteractiveSurface()) throw new Error(`Public action surface did not settle: ${requestedUrl}`);
-  await browser.evaluate(registerExpression);
+  await registerActions();
 };
 
 const ensureActionExecutable = async (action, requestedUrl, { requireHit = true } = {}) => {
@@ -362,24 +369,17 @@ const ensureActionExecutable = async (action, requestedUrl, { requireHit = true 
   state = await preparedActionState(action.id);
   if (state?.visible && (!requireHit || state.interactable) && !state.disabled) return { state, restored: true, opener: null };
 
-  const candidates = (await browser.evaluate(registerExpression)).filter((candidate) => {
+  const candidates = (await registerActions()).filter((candidate) => {
     const policy = classifyPublicAction(candidate);
     return candidate.id !== action.id && candidate.visible && !candidate.disabled && policy.policy === 'safe-ui-action';
   });
   for (const candidate of candidates) {
     const candidateState = await preparedActionState(candidate.id);
     if (!candidateState?.visible || candidateState.disabled || !candidateState.interactable) continue;
-    const point = await browser.evaluate(`(() => {
-      const element = document.querySelector('[data-h6-action-id="${candidate.id}"]');
-      if (!element) return null;
-      element.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-      const rect = element.getBoundingClientRect();
-      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    })()`);
-    if (!point) continue;
-    await browser.dispatchClick(point);
+    const activation = await activateAction(candidate, 'click');
+    if (activation.status !== 'ready') continue;
     await new Promise((resolve) => setTimeout(resolve, 45));
-    await browser.evaluate(registerExpression).catch(() => []);
+    await registerActions().catch(() => []);
     state = await preparedActionState(action.id);
     if (state?.visible && (!requireHit || state.interactable) && !state.disabled) {
       return { state, restored: true, opener: { id: candidate.id, name: candidate.name } };
@@ -394,21 +394,9 @@ const executeInternalLink = async (action, link, mode) => {
   if (!before?.visible || before.disabled || (mode === 'click' && !before.interactable)) return { mode, status: 'state-changed-before-execution', before };
   const eventIndex = events.length;
   const requestIndex = requests.length;
-  let focusPrepared = false;
-  if (mode === 'click') {
-    const point = await browser.evaluate(`(() => {
-      const element = document.querySelector('[data-h6-action-id="${action.id}"]');
-      element.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-      element.focus({ preventScroll: true });
-      const rect = element.getBoundingClientRect();
-      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, focused: document.activeElement === element };
-    })()`);
-    focusPrepared = Boolean(point.focused);
-    await browser.dispatchClick(point);
-  } else {
-    focusPrepared = await browser.evaluate(`(() => { const element = document.querySelector('[data-h6-action-id="${action.id}"]'); element?.focus({ preventScroll: true }); return document.activeElement === element; })()`);
-    await browser.dispatchKey('Enter', { code: 'Enter' });
-  }
+  const activation = await activateAction(action, mode);
+  if (activation.status !== 'ready') return { mode, status: activation.status, before, activation };
+  const focusPrepared = true;
 
   const deadline = Date.now() + 5_000;
   let destination = null;
@@ -454,6 +442,7 @@ const executeInternalLink = async (action, link, mode) => {
     mode,
     before,
     focusPrepared,
+    activatedTarget: activation.actual,
     destination,
     expectedFinalRoute: link.expectedFinalRoute,
     expectedAnchor: link.anchor || '',
@@ -469,6 +458,7 @@ const executeInternalLink = async (action, link, mode) => {
 };
 
 const exerciseCurrentSurface = async ({ requestedUrl, loadedLocation }) => {
+  actionIds.clear();
   const toolSemantics = await browser.evaluate(`Boolean(document.querySelector('[data-tool-app]'))`)
     ? await exerciseToolSemantics(browser, { requestedUrl }) : null;
   // The semantic probe adds projects and rows. Start the independent concrete
@@ -477,7 +467,7 @@ const exerciseCurrentSurface = async ({ requestedUrl, loadedLocation }) => {
   const actionResultsById = new Map();
   let inventoried = 0;
   for (let wave = 0; wave < 3; wave += 1) {
-    const actions = await browser.evaluate(registerExpression);
+    const actions = await registerActions();
     for (const action of actions) {
       const previous = actionResultsById.get(action.id);
       if (previous && !(previous.policy === 'hidden-state' && action.visible)) continue;
@@ -543,7 +533,7 @@ const exerciseCurrentSurface = async ({ requestedUrl, loadedLocation }) => {
     }
   }
   const actionResults = [...actionResultsById.values()];
-  const finalActions = await browser.evaluate(registerExpression);
+  const finalActions = await registerActions();
   const finalById = new Map(finalActions.map((action) => [action.id, action]));
   for (const result of actionResults) result.finalState = finalById.get(result.action.id) || null;
   return actionResults;
