@@ -16,6 +16,7 @@ interface Props {
   phoneChannelLabel?: string;
   telegramChannelLabel?: string;
   emailChannelLabel?: string;
+  enquiryLinks?: { telegram: string; email: string };
   variant?: 'default' | 'product';
   titleBinding?: Record<string, string>;
   eyebrowBinding?: Record<string, string>;
@@ -33,7 +34,8 @@ const {
   title = 'Обсудим изделие и подготовим расчёт',
   description = 'Пришлите описание задачи, количество, размеры или материалы проекта удобным способом.',
   primaryLabel = 'Запросить расчёт',
-  primaryHref = settings.telegram,
+  enquiryLinks,
+  primaryHref = enquiryLinks?.telegram ?? settings.telegram,
   secondaryLabel = 'Изготовление по задаче',
   secondaryHref = '/design-lab/v2/izgotovlenie-na-zakaz/',
   phoneChannelLabel = 'Основной телефон',
@@ -107,10 +109,10 @@ const globalHref = (fieldPath: string) => adminDisposition(Astro.url, {
       <a href={`tel:${settings.phonePrimary.replace(/[^+\d]/g, '')}`} {...globalHref('phonePrimary')}>
         <span {...directOrDeclared(phoneChannelLabelBinding, 'template-fixed', 'phoneChannelLabel', 'Подпись различает тип контактного канала; номер редактируется отдельно.')}>{phoneChannelLabel}</span><strong {...globalBinding('phonePrimary')}>{settings.phonePrimary}</strong>
       </a>
-      <a href={settings.telegram} target="_blank" rel="noopener noreferrer" {...globalHref('telegram')}>
+      <a href={enquiryLinks?.telegram ?? settings.telegram} target="_blank" rel="noopener noreferrer" {...globalHref('telegram')}>
         <span {...directOrDeclared(telegramChannelLabelBinding, 'derived', 'telegramChannelLabel', 'Подпись канала вычисляется из CTA-контекста; адрес и видимое имя Telegram редактируются отдельно.')}>{telegramChannelLabel}</span><strong {...globalBinding('telegramLabel', 'link', 'contact-telegram')}>{telegramLabel}</strong>
       </a>
-      <a href={`mailto:${settings.email}`} {...globalHref('email')}>
+      <a href={enquiryLinks?.email ?? `mailto:${settings.email}`} {...globalHref('email')}>
         <span {...directOrDeclared(emailChannelLabelBinding, 'template-fixed', 'emailChannelLabel', 'Подпись различает тип контактного канала; адрес редактируется отдельно.')}>{emailChannelLabel}</span><strong {...globalBinding('email')}>{settings.email}</strong>
       </a>
       <a href={withBase('/design-lab/v2/kontakty/')} data-v2-transition-label="Контакты" {...adminDisposition(Astro.url, {

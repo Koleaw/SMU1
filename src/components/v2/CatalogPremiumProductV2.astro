@@ -10,6 +10,7 @@ import V2DirectContact from './V2DirectContact.astro';
 import V2HeroHandoff from './V2HeroHandoff.astro';
 import V2SectionNav from './V2SectionNav.astro';
 import { adminBinding, adminDisposition, adminListField, adminListItem, isLocalAdminCanvas } from '../../admin/bindings/adminBinding';
+import { mediaBackground } from '../../utils/v2MediaPresentation';
 import { resolveV2ResponsiveMedia } from '../../utils/v2ResponsiveMedia';
 import {
   catalogV2CategoryHref,
@@ -18,6 +19,7 @@ import {
   formatProductPrice,
   imageViewStyle,
   productGalleryImages,
+  productEnquiryLinks,
   publicCatalogCopy,
   type CatalogProductRoute,
   type CatalogV2Links
@@ -39,6 +41,7 @@ type PremiumProductFields = {
 const withBase = (value: string) => resolveV2Href(value, Astro.url.pathname);
 const { route, relatedProducts, links, currentPath } = Astro.props as Props;
 const { section, category, product } = route;
+const enquiryLinks = productEnquiryLinks(product, settings);
 const editorCanvas = isLocalAdminCanvas(Astro.url);
 const standardTemplateProduct = { ...product, presentationType: 'standard' as const };
 const premiumTemplateProduct = { ...product, presentationType: 'premium' as const };
@@ -55,6 +58,7 @@ const imageVariableStyle = [
 ].join(';');
 const imagePresentationStyle = [
   imageViewStyle(product.imageView),
+  `background-color:${mediaBackground(primaryImage)}`,
   imageVariableStyle
 ].join(';');
 const publicTextItems = (items: unknown) => cleanTextItems(items)
@@ -233,7 +237,7 @@ const mobileCtaBinding = productUiBinding('premiumHeroPrimaryLabel', 'link-label
               {product.showInCatalog !== false && <a class="hv2-button hv2-button--ghost" href={withBase(`/instrumenty/maf/#add=${encodeURIComponent(product.slug)}`)} data-v2-transition-label="Ведомость МАФ" {...adminDisposition(Astro.url, {
                 kind: 'template-fixed', reason: 'Системная ссылка передаёт стабильный ID изделия в локальную ведомость МАФ.', source: 'src/components/v2/CatalogPremiumProductV2.astro#maf-add'
               })}>В ведомость МАФ</a>}
-              <a class="hv2-button hv2-button--ghost" href={settings.telegram} target="_blank" rel="noopener noreferrer" {...productUiBinding('premiumHeroSecondaryLabel', 'link-label')}>
+              <a class="hv2-button hv2-button--ghost" href={enquiryLinks.telegram} target="_blank" rel="noopener noreferrer" {...productUiBinding('premiumHeroSecondaryLabel', 'link-label')}>
                 {settings.productUi.premiumHeroSecondaryLabel}
               </a>
             </div>
@@ -522,6 +526,7 @@ const mobileCtaBinding = productUiBinding('premiumHeroPrimaryLabel', 'link-label
     )}
 
     <V2DirectContact
+      enquiryLinks={enquiryLinks}
       eyebrow={settings.productUi.premiumContactEyebrow}
       title={finalContactTitle}
       description={finalContactDescription}

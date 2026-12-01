@@ -170,6 +170,22 @@ export const imageViewStyle = (view?: { fit?: 'cover' | 'contain'; positionX?: n
   return `--v2-media-fit:${safe.fit};--v2-media-x:${safe.positionX}%;--v2-media-y:${safe.positionY}%;--v2-media-scale:${safe.scale};object-fit:${safe.fit};object-position:${safe.positionX}% ${safe.positionY}%;transform:scale(${safe.scale});transform-origin:center;`;
 };
 
+export function productEnquiryLinks(product: ProductData, contacts: { telegram: string; email: string }) {
+  const subject = `Расчёт изделия «${product.title}»`;
+  const message = `Здравствуйте! Прошу рассчитать изделие «${product.title}»${product.sku ? ` (арт. ${product.sku})` : ''}.\nКоличество: `;
+  // Only public recipient links support Telegram's draft-text parameter.
+  let telegram = contacts.telegram;
+  if (/^https?:\/\/(?:t\.me|telegram\.me)\/[a-z_][a-z0-9_]*\/?(?:\?.*)?$/iu.test(telegram)) {
+    const recipient = new URL(telegram);
+    recipient.searchParams.set('text', message);
+    telegram = recipient.href;
+  }
+  return {
+    telegram,
+    email: `mailto:${contacts.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`
+  };
+}
+
 export const cleanTextItems = (items: unknown) => {
   if (!Array.isArray(items)) return [];
   return Array.from(new Set(items

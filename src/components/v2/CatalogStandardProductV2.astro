@@ -16,6 +16,7 @@ import {
   cleanTextItems,
   formatProductPrice,
   productGalleryImages,
+  productEnquiryLinks,
   publicCatalogCopy,
   type CatalogProductRoute,
   type CatalogV2Links
@@ -32,6 +33,7 @@ interface Props {
 
 const { route, relatedProducts, links, currentPath } = Astro.props as Props;
 const { section, category, product } = route;
+const enquiryLinks = productEnquiryLinks(product, settings);
 const editorCanvas = isLocalAdminCanvas(Astro.url);
 const standardTemplateProduct = { ...product, presentationType: 'standard' as const };
 const premiumTemplateProduct = { ...product, presentationType: 'premium' as const };
@@ -237,7 +239,7 @@ const mobileCtaBinding = productUiBinding('standardHeroPrimaryLabel', 'link-labe
           {product.showInCatalog !== false && <a class="hv2-text-link" href={withBase(`/instrumenty/maf/#add=${encodeURIComponent(product.slug)}`)} data-v2-transition-label="Ведомость МАФ" {...adminDisposition(Astro.url, {
             kind: 'template-fixed', reason: 'Системная ссылка передаёт стабильный ID изделия в локальную ведомость МАФ.', source: 'src/components/v2/CatalogStandardProductV2.astro#maf-add'
           })}>В ведомость МАФ</a>}
-          <a class="hv2-text-link" href={settings.telegram} target="_blank" rel="noopener noreferrer" {...productUiBinding('standardHeroSecondaryLabel', 'link-label')}>
+          <a class="hv2-text-link" href={enquiryLinks.telegram} target="_blank" rel="noopener noreferrer" {...productUiBinding('standardHeroSecondaryLabel', 'link-label')}>
             {settings.productUi.standardHeroSecondaryLabel}
           </a>
         </div>
@@ -419,6 +421,7 @@ const mobileCtaBinding = productUiBinding('standardHeroPrimaryLabel', 'link-labe
   </section>
 
   <V2DirectContact
+    enquiryLinks={enquiryLinks}
     eyebrow={settings.productUi.standardContactEyebrow}
     title={finalContactTitle}
     description={finalContactDescription}

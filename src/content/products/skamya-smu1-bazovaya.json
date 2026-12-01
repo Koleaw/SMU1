@@ -21,6 +21,15 @@
     "positionY": 90,
     "scale": 1
   },
+  "dimensions": [
+    {
+      "id": "length",
+      "label": "Длина",
+      "value": "1,5–2,0 м",
+      "order": 10,
+      "isActive": true
+    }
+  ],
   "materials": [
     "Сталь 09Г2С",
     "Дерево"

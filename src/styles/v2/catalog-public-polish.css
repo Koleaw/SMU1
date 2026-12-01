@@ -116,3 +116,45 @@
 @media (max-width: 760px) {
   :root[data-v2-public-route='true'] .home-v2-body .catalog-v2[data-catalog-v2-root] .v2-premium-variants--single > .hv2-shell { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
+
+/* On a phone the visitor can see the model and start a request on first view.
+   Leave the ordinary details order intact when there is no product photograph. */
+@media (max-width: 760px) {
+  .catalog-v2[data-catalog-v2-root][data-product-final-prototype='standard-product'] .v2-product-top:not(.v2-product-top--no-media) .v2-product-top__grid {
+    display: flex;
+    flex-direction: column;
+    padding-block: calc(var(--hv2-header-height) + 10px) 24px;
+  }
+  .catalog-v2[data-catalog-v2-root][data-product-final-prototype='standard-product'] .v2-product-top:not(.v2-product-top--no-media) .v2-product-summary {
+    display: contents;
+  }
+  .catalog-v2[data-catalog-v2-root][data-product-final-prototype='standard-product'] .v2-product-summary__actions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px 16px;
+    margin-block: 12px 16px;
+  }
+  .catalog-v2[data-catalog-v2-root][data-product-final-prototype='standard-product'] .v2-product-summary__actions > a {
+    flex: 0 1 auto;
+    width: auto;
+    min-height: 44px;
+  }
+  .catalog-v2[data-catalog-v2-root][data-product-final-prototype='standard-product'] .v2-product-top:not(.v2-product-top--no-media) :is(.v2-product-summary__meta, .v2-product-summary__features) {
+    order: 3;
+  }
+}
+
+/* Constrain the responsive picture to the visible area below the header.
+   An intrinsic grid row could extend past the frame even with contain. */
+.v2-premium-product-hero__media {
+  grid-template-rows: minmax(0, 1fr);
+}
+.v2-premium-product-hero__media > picture {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
