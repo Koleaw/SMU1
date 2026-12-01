@@ -75,13 +75,33 @@ export function classifyIframeDocumentCancellation(request, { requests = [], fra
   return null;
 }
 
+// A video can abort its initial probe before receiving headers and immediately
+// request a valid byte range. Require the exact next CDP event and a local MP4
+// response in the same frame and loader, without accepting other aborted GETs.
+export function classifyMediaRangeRetry(request, telemetry) {
+  if (request?.method !== 'GET' || request.resourceType !== 'Media' || request.status !== null
+    || !request.failed || !request.canceled || request.failure !== 'net::ERR_ABORTED'
+    || request.blockedReason || request.corsError || !request.frameId || !request.loaderId
+    || !Number.isInteger(request.failureSequence) || !Number.isFinite(request.failureTimestamp)
+    || !/^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d+$/u.test(request.url?.origin)
+    || !Array.isArray(request.url.queryKeys) || !/^\/uploads\/[^/?#]+\.mp4$/iu.test(request.url?.pathname) || request.url.queryKeys.length) return null;
+  const retry = telemetry.requests.find(item => item.startedSequence === request.failureSequence + 1);
+  if (!retry || retry.requestId === request.requestId || retry.scenario !== request.scenario
+    || retry.frameId !== request.frameId || retry.loaderId !== request.loaderId
+    || retry.url.origin !== request.url.origin || retry.url.pathname !== request.url.pathname || !Array.isArray(retry.url.queryKeys) || retry.url.queryKeys.length
+    || retry.method !== 'GET' || retry.resourceType !== 'Media' || retry.status !== 206 || retry.mimeType !== 'video/mp4'
+    || !(retry.requestTimestamp >= request.failureTimestamp && retry.requestTimestamp - request.failureTimestamp <= 0.1)) return null;
+  return { retryRequestId: retry.requestId, responseStatus: retry.status, mimeType: retry.mimeType };
+}
+
 // A scenario can finish before the replacement Document. Remove only the exact
 // generated counter; an initial failure may disappear only with new CDP proof.
 // A later allowance/interception cannot retroactively erase an actual failure.
 export function reconcileScenarioNetworkIssues(issues, initialFailures, lateFailures, telemetry) {
   const unresolved = new Set(lateFailures);
   for (const request of initialFailures) {
-    if (!unresolved.has(request) && !classifyIframeDocumentCancellation(request, telemetry)) unresolved.add(request);
+    if (!unresolved.has(request) && !classifyIframeDocumentCancellation(request, telemetry)
+      && !classifyMediaRangeRetry(request, telemetry)) unresolved.add(request);
   }
   const reconciled = [...issues];
   if (initialFailures.length) {

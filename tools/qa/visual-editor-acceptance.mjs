@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import { CdpBrowser } from './cdp-browser.mjs';
 import { clickWhenReady } from './actionable-click.mjs';
 import { installNativeClickTelemetry, beginNativeClickTrace, endNativeClickTrace, nativeClickTraceBeginExpression } from './native-click-telemetry.mjs';
-import { classifyIframeDocumentCancellation, reconcileScenarioNetworkIssues } from './iframe-document-cancellation.mjs';
+import { classifyIframeDocumentCancellation, classifyMediaRangeRetry, reconcileScenarioNetworkIssues } from './iframe-document-cancellation.mjs';
 import { measureTextProjection } from './text-projection-probe.mjs';
 import { buildExpectedRouteModel } from './route-passport-model.mjs';
 import { visualAcceptanceScenarioSetIssues } from './visual-editor-scenarios.mjs';
@@ -335,6 +335,8 @@ function isBenignBrowserCancellation(request, telemetry) {
     && request.resourceType === 'Media'
     && request.status === 206
     && request.failure === 'net::ERR_ABORTED') return true;
+  const rangeRetry = classifyMediaRangeRetry(request, telemetry);
+  if (rangeRetry) { request.mediaRangeRetry = rangeRetry; return true; }
   const proof = classifyIframeDocumentCancellation(request, telemetry);
   if (!proof) return false;
   request.documentReplacementCancellation = proof;

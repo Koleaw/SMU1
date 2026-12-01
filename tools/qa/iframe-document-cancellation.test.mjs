@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createTelemetry } from './visual-editor-acceptance.mjs';
-import { classifyIframeDocumentCancellation, reconcileScenarioNetworkIssues } from './iframe-document-cancellation.mjs';
+import { classifyIframeDocumentCancellation, classifyMediaRangeRetry, reconcileScenarioNetworkIssues } from './iframe-document-cancellation.mjs';
 
 test('recorded Chromium cancellation after HTML bytes but before frame commit has exact replacement proof', () => {
   const fixture = JSON.parse(readFileSync(new URL('./fixtures/iframe-image-cancel-before-commit.json', import.meta.url), 'utf8'));
@@ -214,4 +214,21 @@ test('late reconciliation preserves real initial errors and newly observed error
   assert.deepEqual(reconcileScenarioNetworkIssues(['network-errors:1'], [fixture.resource], [lateFailure], fixture.telemetry), ['network-errors:1']);
   assert.deepEqual(reconcileScenarioNetworkIssues([], [], [lateFailure], fixture.telemetry), ['network-errors:1']);
   assert.deepEqual(reconcileScenarioNetworkIssues(['network-errors:1'], [], [], fixture.telemetry), ['network-errors:1'], 'unrelated pre-existing issue is preserved');
+});
+
+test('an aborted video probe requires an immediate, same-frame successful range response', () => {
+  const url = { origin: 'http://127.0.0.1:58044', pathname: '/uploads/example.mp4', queryKeys: [] };
+  const probe = { requestId: '1', method: 'GET', resourceType: 'Media', status: null, failed: true,
+    canceled: true, failure: 'net::ERR_ABORTED', scenario: 'editor', frameId: 'frame-a', loaderId: 'loader-a',
+    url, failureSequence: 10, failureTimestamp: 12.345 };
+  const retry = { ...probe, requestId: '2', startedSequence: 11, requestTimestamp: 12.3453,
+    status: 206, mimeType: 'video/mp4' };
+  const prove = (first, next) => classifyMediaRangeRetry(first, { requests: [first, next] });
+  assert.equal(prove(probe, retry)?.retryRequestId, '2');
+  for (const mismatch of [{ frameId: 'other' }, { loaderId: 'other' }, { status: 404 }, { startedSequence: 13 },
+    { requestTimestamp: 14 }, { mimeType: 'text/html' }, { url: { ...url, pathname: '/uploads/other.mp4' } }]) {
+    assert.equal(prove(probe, { ...retry, ...mismatch }), null);
+  }
+  assert.equal(prove({ ...probe, failure: 'net::ERR_CONNECTION_REFUSED' }, retry), null);
+  assert.equal(prove({ ...probe, canceled: false }, retry), null);
 });
