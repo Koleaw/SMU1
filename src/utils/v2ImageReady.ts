@@ -165,7 +165,9 @@ const setRevealState = (element: HTMLElement, state: ImageReadinessState) => {
   // Image readiness and the entrance timeline are independent. If decoding
   // finishes after the timeline, give that late frame its own short fade.
   // Otherwise the !important loading opacity jumps straight to a settled 1.
-  if (state === 'ready' && previouslyPending && timelineSettled) {
+  const immediate = document.documentElement.dataset.v2ImmediateEntry
+    && element.getBoundingClientRect().top < window.innerHeight;
+  if (state === 'ready' && previouslyPending && timelineSettled && !immediate) {
     element.classList.add('v2-media-arriving');
     element.addEventListener('animationend', () => element.classList.remove('v2-media-arriving'), { once: true });
   }

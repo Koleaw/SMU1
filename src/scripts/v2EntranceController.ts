@@ -767,7 +767,8 @@ const initializeEntranceRoot = async (root: HTMLElement) => {
           return;
         }
         const rect = group.trigger.getBoundingClientRect();
-        if (rect.bottom <= 0) {
+        const inImmediateViewport = html.dataset.v2ImmediateEntry && rect.top < window.innerHeight;
+        if (rect.bottom <= 0 || inImmediateViewport) {
           settleScrollGroup(group, true);
           return;
         }

@@ -326,7 +326,9 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
 
           try {
             if (root.dataset.v2PageBootstrap === 'arrival') {
-              if (root.dataset.v2PageVariant === 'calm') root.dataset.v2ImmediateEntry = 'true';
+              if (root.dataset.v2PageVariant === 'calm' && !reducedMotion && !saveData) {
+                root.dataset.v2ImmediateEntry = 'true';
+              }
               window.sessionStorage.setItem(entrySessionKey, 'seen');
               bootstrap = 'static';
             } else if (window.location.hash) {
