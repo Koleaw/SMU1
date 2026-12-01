@@ -91,7 +91,7 @@
 :root[data-v2-public-route='true'] .home-v2-body .not-found-v2__contacts span { font-size: 12px; }
 
 /* Object pages retain both full photographs and honest text-only records. */
-:root[data-v2-public-route='true'] .home-v2-body .v2-project-archive-row__copy h3 { hyphens: none; }
+:root[data-v2-public-route='true'] .home-v2-body .v2-project-archive-row__copy h2 { hyphens: none; }
 :root[data-v2-public-route='true'] .home-v2-body .v2-project-archive-row__cta { font-size: 14px; min-height: 44px; }
 :root[data-v2-public-route='true'] .home-v2-body .v2-project-meta { font-size: 12px; }
 :root[data-v2-public-route='true'] .home-v2-body .v2-project-detail__direction-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }

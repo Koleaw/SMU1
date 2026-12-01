@@ -113,8 +113,9 @@ const sectionNavItems = [
         <div class="v2-project-detail__hero-links">
           <a class="v2-project-detail__back" href="#contact" {...projectUiBinding('detailNavContactLabel', 'link-label', { role: 'hero-contact' })}>{settings.projectUi.detailNavContactLabel}</a>
           <a class="v2-project-detail__back" href={withBase('/design-lab/v2/vypolnennye-obekty/')} data-v2-entrance-role="actions-meta" {...projectUiBinding('detailArchiveBackLabel', 'link-label')}>
-          {settings.projectUi.detailArchiveBackLabel}
-        </a>
+            {settings.projectUi.detailArchiveBackLabel}
+          </a>
+        </div>
       </div>
       {heroMedia && (
         <figure

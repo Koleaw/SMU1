@@ -68,7 +68,7 @@ const projectUiBinding = (fieldPath: string, tool = 'short-text') => adminBindin
 
     <div class="v2-project-archive-row__copy">
       <V2ProjectMeta location={location} year={project.year} bindingOwner={{ collection: 'projects', slug: project.slug }} affectedRoutes={affectedRoutes} />
-      <h3 {...binding('title', 'heading')}>{project.title}</h3>
+      <h2 {...binding('title', 'heading')}>{project.title}</h2>
       <p class="v2-project-archive-row__description" {...binding(project.whatWasDone?.trim() ? 'whatWasDone' : 'shortDescription', 'long-text', { projection: { kind: 'fallback', formula: 'whatWasDone || shortDescription' } })}>{description}</p>
       <span class="v2-project-archive-row__cta" aria-hidden="true" {...projectUiBinding('archiveCardCtaLabel', 'button-label')}>{settings.projectUi.archiveCardCtaLabel}</span>
     </div>

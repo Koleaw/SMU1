@@ -19,8 +19,6 @@ const nonEmpty = (value: string | undefined, fallback: string) => value?.trim() 
 const heroKicker = nonEmpty(page.heroKicker, '');
 const heroTitle = nonEmpty(page.heroTitle, page.title);
 const heroDescription = nonEmpty(page.heroDescription, '');
-const archiveTitle = nonEmpty(page.trustTitle, page.title);
-const archiveDescription = nonEmpty(page.trustText, '');
 const contactTitle = nonEmpty(page.contactTitle, page.title);
 const contactDescription = nonEmpty(page.contactDescription, '');
 const contactEyebrow = nonEmpty(page.contactEyebrow, settings.shellLabels.directContactGroup);
@@ -63,7 +61,7 @@ const projectUiBinding = (fieldPath: string, tool = 'short-text') => adminBindin
     </div>
   </header>
 
-  <V2ProjectArchive projects={projects} title={archiveTitle} description={archiveDescription} bindingOwner={{ collection: 'static-pages', slug: page.slug }} />
+  <V2ProjectArchive projects={projects} />
 
   <V2DirectContact
     eyebrow={contactEyebrow}

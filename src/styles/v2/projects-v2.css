@@ -200,7 +200,7 @@
   padding: clamp(28px, 4vw, 56px);
 }
 
-.projects-v2--archive .v2-project-archive-row__copy h3 {
+.projects-v2--archive .v2-project-archive-row__copy h2 {
   max-width: 24ch;
   margin-top: 16px;
   overflow-wrap: anywhere;
@@ -209,7 +209,7 @@
   line-height: 1.06;
 }
 
-.projects-v2--archive .v2-project-archive-row--featured .v2-project-archive-row__copy h3 {
+.projects-v2--archive .v2-project-archive-row--featured .v2-project-archive-row__copy h2 {
   max-width: 18ch;
   font-size: clamp(34px, 3.7vw, 50px);
 }
@@ -234,7 +234,7 @@
   transition: color var(--hv2-motion-fast) var(--hv2-ease);
 }
 
-.projects-v2--archive .v2-project-archive-row__link:is(:hover, :focus-visible) :where(h3, .v2-project-archive-row__cta) {
+.projects-v2--archive .v2-project-archive-row__link:is(:hover, :focus-visible) :where(h2, .v2-project-archive-row__cta) {
   color: var(--hv2-action);
 }
 
@@ -253,11 +253,11 @@
   padding: clamp(24px, 2.8vw, 34px) 0;
 }
 
-.projects-v2--archive .v2-project-archive-row--text-only .v2-project-archive-row__copy :where(h3, p, span) {
+.projects-v2--archive .v2-project-archive-row--text-only .v2-project-archive-row__copy :where(h2, p, span) {
   margin-top: 0;
 }
 
-.projects-v2--archive .v2-project-archive-row--text-only .v2-project-archive-row__copy h3 {
+.projects-v2--archive .v2-project-archive-row--text-only .v2-project-archive-row__copy h2 {
   font-size: clamp(23px, 2.2vw, 31px);
 }
 
@@ -1277,12 +1277,12 @@
     padding: 24px 20px 30px;
   }
 
-  .projects-v2--archive .v2-project-archive-row--visual .v2-project-archive-row__copy h3,
-  .projects-v2--archive .v2-project-archive-row--featured .v2-project-archive-row__copy h3 {
+  .projects-v2--archive .v2-project-archive-row--visual .v2-project-archive-row__copy h2,
+  .projects-v2--archive .v2-project-archive-row--featured .v2-project-archive-row__copy h2 {
     font-size: clamp(26px, 8.5vw, 32px);
   }
 
-  .projects-v2--archive .v2-project-archive-row--text-only .v2-project-archive-row__copy h3 {
+  .projects-v2--archive .v2-project-archive-row--text-only .v2-project-archive-row__copy h2 {
     margin-top: 14px;
   }
 
