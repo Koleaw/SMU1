@@ -314,6 +314,11 @@ const openPageBySearch = async ({ query, expectedPath, exactPath = false, mode, 
   await clickShellSelector('#vePagePicker');
   const ready = await browser.evaluate(`Boolean(document.querySelector('#vePageDialog')?.open)`);
   if (!ready) throw new Error('Page picker did not open.');
+  if (mode === 'keyboard-enter') {
+    // The modal gives its search input focus on its opening frame. Start
+    // keyboard selection afterwards, as a user would following that focus.
+    await browser.evaluate('new Promise(resolve => requestAnimationFrame(resolve))');
+  }
   const result = await browser.evaluate(`(() => {
     const input = document.querySelector('#vePageDialogSearch');
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
