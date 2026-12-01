@@ -126,9 +126,22 @@ export default defineConfig({
       : [])
   ],
   vite: {
-    plugins: IS_EXPLICIT_LOCAL_ADMIN && process.env.ADMIN_TEST_MODE === 'true' && process.env.ADMIN_TEST_CONTENT_ROOT
-      ? [isolatedMediaPreview(process.env.ADMIN_TEST_CONTENT_ROOT)]
-      : [],
+    plugins: IS_EXPLICIT_LOCAL_ADMIN ? [
+      {
+        name: 'smu1-preserve-editor-tabs',
+        configureServer(server) {
+          // Astro broadcasts a reload to every open tab after a content save.
+          // Keep the live socket and server invalidation, preserving other owners' edits.
+          const channel = server.environments.client.hot;
+          const send = channel.send.bind(channel);
+          channel.send = (message, ...args) => {
+            if (message?.type !== 'full-reload') return send(message, ...args);
+          };
+        }
+      },
+      ...(process.env.ADMIN_TEST_MODE === 'true' && process.env.ADMIN_TEST_CONTENT_ROOT
+        ? [isolatedMediaPreview(process.env.ADMIN_TEST_CONTENT_ROOT)] : [])
+    ] : [],
     // Keep the public client parseable in the last Chrome supported on Windows 8.
     build: {
       target: ['chrome109', 'firefox115', 'safari15.4'],
@@ -137,9 +150,6 @@ export default defineConfig({
       assetsInlineLimit: (filePath) => /\.(?:m?js)$/.test(filePath) ? false : undefined
     },
     server: {
-      // A local save changes Astro content. A full HMR reload would destroy
-      // an unsaved form in another tab before revision checks can run.
-      ...(IS_EXPLICIT_LOCAL_ADMIN ? { ws: false } : {}),
       // Temporary saved-page builds must not restart the live editor or discard
       // its in-flight preview request when their config/tsconfig files appear.
       watch: { ignored: ['**/.admin-runtime/**'] },
