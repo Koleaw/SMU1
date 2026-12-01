@@ -1000,15 +1000,15 @@ const TRACE_BOOTSTRAP = `(() => {
         bootstrapOverlayPresent: Boolean(bootstrapOverlay),
         bootstrapTransitionLabel: bootstrapLabel?.textContent?.trim() || '',
         pendingCount: document.querySelectorAll?.('[data-v2-entrance-node="pending"],[data-v2-reveal-state="pending"],[data-v2-scroll-state="pending"],.v2-entrance-pending,.hv2-reveal-pending').length || 0,
-        entranceNodes: Array.from(document.querySelectorAll?.('[data-v2-entrance-role],[data-v2-entrance-runtime-role]') || [])
+        // Read layout only for the entrance event that verifies deep and hash ownership.
+        // Synchronous layout on every parser mutation can trigger the bootstrap watchdog.
+        entranceNodes: extra.eventName === 'v2:entrance-start' ? Array.from(document.querySelectorAll?.('[data-v2-entrance-role],[data-v2-entrance-runtime-role]') || [])
           .map((element) => ({
             role: element.getAttribute('data-v2-entrance-role') || element.getAttribute('data-v2-entrance-runtime-role') || '',
             runtime: element.hasAttribute('data-v2-entrance-runtime-role'),
             state: element.getAttribute('data-v2-entrance-node') || '',
             top: element.getBoundingClientRect().top
-          })),
-        willChangeCount: Array.from(document.querySelectorAll?.('[data-v2-entrance-role],[data-v2-entrance-runtime-role],[data-v2-reveal]') || [])
-          .filter((element) => getComputedStyle(element).willChange !== 'auto').length,
+          })) : undefined,
         layoutShift: window.__smu1H4LayoutShift || 0,
         locked: Boolean(html?.classList.contains('v2-page-transition-locked') || html?.dataset.v2PageLock === 'true'
           || html?.classList.contains('v2-entry-scroll-locked') || html?.dataset.v2ScrollLocked === 'true'),
@@ -1018,7 +1018,7 @@ const TRACE_BOOTSTRAP = `(() => {
         row.entryBootstrap, row.entryState, row.transitionLabel, row.transitionLabelPresent,
         row.bootstrapOverlayPresent, row.bootstrapTransitionLabel, row.locked, row.persisted,
         row.pageVariant, row.navigationId, row.entranceState, row.entranceSource, row.entranceScope,
-        row.activationId, row.eventName, row.pendingCount, row.willChangeCount]);
+        row.activationId, row.eventName, row.pendingCount]);
       if (signature === last && kind === 'mutation') return;
       last = signature;
       const rows = JSON.parse(localStorage.getItem(key) || '[]');
