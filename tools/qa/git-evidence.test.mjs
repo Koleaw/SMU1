@@ -21,8 +21,15 @@ test('disposable dependency symlink is ignored without hiding real source change
     writeFileSync(path.join(root, '.gitignore'), 'node_modules/\n.admin-runtime/\n');
     git(root, 'add', '.');
     git(root, 'commit', '--quiet', '-m', 'fixture');
-    symlinkSync(path.join(root, '.admin-runtime', 'dependencies'), path.join(root, 'node_modules'), 'dir');
-    assert.equal(sourceWorkingTreeStatus(root), '?? node_modules', 'trailing slash fails for a real directory symlink');
+    const dependencyLink = path.join(root, 'node_modules');
+    try {
+      symlinkSync(path.join(root, '.admin-runtime', 'dependencies'), dependencyLink, 'dir');
+    } catch (error) {
+      if (process.platform !== 'win32' || error.code !== 'EPERM') throw error;
+      // Git for Windows checks out the link target as text when core.symlinks is false.
+      writeFileSync(dependencyLink, '.admin-runtime/dependencies');
+    }
+    assert.equal(sourceWorkingTreeStatus(root), '?? node_modules', 'a directory-only ignore rule misses the link');
     writeFileSync(path.join(root, '.gitignore'), readFileSync(new URL('../../.gitignore', import.meta.url)));
     git(root, 'add', '.gitignore');
     git(root, 'commit', '--quiet', '-m', 'ignore dependencies in either form');
