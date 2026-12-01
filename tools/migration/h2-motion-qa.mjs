@@ -2811,30 +2811,13 @@ const entranceFilmstripAudit = async () => {
     finalLayoutShift: state.layoutShift,
     maximumDelta: 0.001
   });
-  const frameAt = (offset) => frames.find((frame) => frame.offset === offset)?.state;
-  const role = (frame, name) => frame?.entranceRoles.find((item) => item.role === name);
-  const f0 = frameAt(0);
-  const f240 = frameAt(240);
-  const f480 = frameAt(480);
-  const f720 = frameAt(720);
-  const f960 = frameAt(960);
-  const f1280 = frameAt(1280);
-  const f2100 = frameAt(2100);
   const exactOffsets = frames.every((frame) => Number.isFinite(frame.actualOffset)
     && Math.abs(frame.actualOffset - frame.offset) <= 50);
-  const staged = Boolean(
-    role(f0, 'media')?.nodeState === 'revealing'
-    && role(f0, 'title-primary')?.nodeState === 'pending'
-    && ['revealing', 'settled'].includes(role(f240, 'header-logo')?.nodeState)
-    && role(f240, 'title-primary')?.nodeState === 'pending'
-    && ['revealing', 'settled'].includes(role(f480, 'context')?.nodeState)
-    && role(f480, 'title-primary')?.nodeState === 'pending'
-    && role(f720, 'title-primary')?.nodeState === 'revealing'
-    && ['revealing', 'settled'].includes(role(f960, 'lead')?.nodeState)
-    && ['revealing', 'settled'].includes(role(f1280, 'actions-meta')?.nodeState)
-    && f2100?.entranceRoles.filter((item) => item.nodeState)
-      .every((item) => item.nodeState === 'settled')
-  );
+  const foregroundRoles = ['title-primary', 'lead', 'actions-meta'];
+  const immediatelyReadable = frames.every(({ state: frame }) =>
+    frame && !frame.locked && foregroundRoles.every((role) => frame.entranceRoles.some((item) =>
+      item.role === role && item.bottom > item.top && item.opacity >= .95
+      && !['pending', 'revealing'].includes(item.nodeState))));
   const replayStartsValid = frames.every((frame) => frame.start?.detail?.activationId
     && frame.start?.detail?.source === 'direct');
   record('entrance.filmstrip-exact-event-offsets', Boolean(start) && frames.length === offsets.length
@@ -2842,7 +2825,7 @@ const entranceFilmstripAudit = async () => {
   { start, replayStarts: frames.map((frame) => frame.start), offsets,
     actualOffsets: frames.map(({ offset, actualOffset }) => ({ offset, actualOffset })),
     files: frames.map((frame) => frame.filename) });
-  record('entrance.staged-role-order', staged, {
+  record('entrance.direct-foreground-readable-throughout', immediatelyReadable, {
     frames: frames.map(({ offset, state: frame }) => ({
       offset,
       entranceState: frame?.entranceState || '',
@@ -3340,7 +3323,7 @@ const runtimePreferenceAndKeyboardAudit = async () => {
     localStorage.setItem(${JSON.stringify(TRACE_KEY)}, '[]');
   })()`);
   let startedAt = Date.now();
-  await cdp.send('Page.navigate', { url: `${hrefFor(routes.about)}?h4=runtime-preference` });
+  await cdp.send('Page.navigate', { url: `${hrefFor(routes.about)}?intro=replay&h4=runtime-preference` });
   const start = await waitForTraceEvent('v2:entrance-start', startedAt, 5000);
   if (start) await delay(100);
   await setReducedMotion(true);
@@ -3359,7 +3342,7 @@ const runtimePreferenceAndKeyboardAudit = async () => {
     localStorage.setItem(${JSON.stringify(TRACE_KEY)}, '[]');
   })()`);
   startedAt = Date.now();
-  await cdp.send('Page.navigate', { url: `${hrefFor(routes.contacts)}?h4=keyboard` });
+  await cdp.send('Page.navigate', { url: `${hrefFor(routes.contacts)}?intro=replay&h4=keyboard` });
   const keyboardStart = await waitForTraceEvent('v2:entrance-start', startedAt, 5000);
   const keyboard = keyboardStart ? await evaluate(`(async () => {
     const skip = document.querySelector('a[href="#main-content"], .skip-link, [data-skip-link]');
