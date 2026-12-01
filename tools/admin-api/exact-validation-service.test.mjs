@@ -116,6 +116,27 @@ test('registered exact cleanup retries transient Git removal and fails closed wi
   assert.equal((await fs.lstat(workspace)).isDirectory(), true, 'registered workspace remains diagnosable after cleanup failure');
 });
 
+test('exact cleanup finishes a partly removed worktree after Git unregisters it', async (t) => {
+  const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'smu1-exact-partial-remove-'));
+  t.after(() => fs.rm(repoRoot, { recursive: true, force: true }));
+  const runtimeDir = path.join(repoRoot, '.admin-runtime', 'exact');
+  const runId = `exact-${'6'.repeat(32)}`;
+  const workspace = path.join(runtimeDir, 'snapshots', runId, 'workspace');
+  await fs.mkdir(workspace, { recursive: true });
+  await fs.writeFile(path.join(workspace, 'remaining-file.txt'), 'partial removal');
+  let registered = true;
+  const cleaned = await cleanupExactWorkspace({ repoRoot, runtimeDir, runId }, {
+    delays: [],
+    listWorktrees: async () => registered ? [{ path: workspace }] : [],
+    execFile: async () => {
+      registered = false;
+      throw new Error('failed to delete workspace: Invalid argument');
+    }
+  });
+  assert.deepEqual(cleaned, { removed: true, registered: true });
+  await assert.rejects(fs.lstat(workspace), { code: 'ENOENT' });
+});
+
 test('stale exact registry reconciliation prunes only owned runtime entries', async (t) => {
   const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'smu1-exact-stale-registry-'));
   t.after(() => fs.rm(repoRoot, { recursive: true, force: true }));

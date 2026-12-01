@@ -752,11 +752,16 @@ export async function cleanupExactWorkspace({ repoRoot, runtimeDir, runId, depen
         maxBuffer: 10 * 1024 * 1024
       }), { ...options, retryAll: true });
     } catch (error) {
-      throw new ExactValidationError(
-        'EXACT_WORKTREE_REMOVE_FAILED',
-        'Git не удалил exact workspace; результат проверки не может считаться успешным.',
-        { status: 500, cause: error }
-      );
+      const records = await listedWorktreeRecords(repoRoot, options);
+      if (records.some((record) => sameResolvedPath(record.path, workspace))) {
+        throw new ExactValidationError(
+          'EXACT_WORKTREE_REMOVE_FAILED',
+          'Git не удалил exact workspace; результат проверки не может считаться успешным.',
+          { status: 500, cause: error }
+        );
+      }
+      // Git for Windows can unregister the worktree before it finishes deleting its files.
+      await (options.removeTree || removeOwnedTreeNoFollow)(workspace, snapshotRoot, options);
     }
   } else {
     await (options.removeTree || removeOwnedTreeNoFollow)(workspace, snapshotRoot, options);
