@@ -1,14 +1,13 @@
 ---
 import type { V2ProjectRecord } from '../../components/v2/mediaRoleAdapter';
 import { getV2ProjectPresentation } from '../../components/v2/mediaRoleAdapter';
-import { getCollection } from 'astro:content';
 import { isLocalAdminCanvas } from '../../admin/bindings/adminBinding';
 import V2ProjectDetail from '../../components/v2/projects/V2ProjectDetail.astro';
 import V2ProjectsLayout from '../../components/v2/projects/V2ProjectsLayout.astro';
-import { loadPublishedV2Projects } from '../../components/v2/projects/projectV2Data';
+import { loadOrderedV2Projects } from '../../components/v2/projects/projectV2Data';
 
 export async function getStaticPaths() {
-  const projects = await loadPublishedV2Projects();
+  const projects = await loadOrderedV2Projects();
   return projects.map((project, index) => ({
     params: { slug: project.slug },
     props: {
@@ -27,10 +26,9 @@ interface Props {
 
 let { project, previousProject, nextProject } = Astro.props as Partial<Props>;
 if (!project) {
-  const projects = isLocalAdminCanvas(Astro.url)
-    ? (await getCollection('projects')).map(({ data }) => data)
-    : await loadPublishedV2Projects();
-  const index = projects.findIndex((candidate) => candidate.slug === String(Astro.params.slug || ''));
+  const slug = Astro.params.slug;
+  const projects = await loadOrderedV2Projects(isLocalAdminCanvas(Astro.url) ? slug : undefined);
+  const index = projects.findIndex((candidate) => candidate.slug === slug);
   if (index >= 0) {
     project = projects[index];
     previousProject = projects[index - 1];
