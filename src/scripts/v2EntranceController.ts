@@ -864,7 +864,8 @@ const initializeEntranceRoot = async (root: HTMLElement) => {
     const startEntrance = () => {
       if (started || entranceTerminal || lifecycleStopped) return;
       started = true;
-      if (profile === 'reduce') runCompactEntrance(120);
+      if (html.dataset.v2ImmediateEntry && scope === 'hero') runCompactEntrance(0);
+      else if (profile === 'reduce') runCompactEntrance(120);
       else if (profile === 'save-data') runCompactEntrance(160);
       else runNormalEntrance();
     };
