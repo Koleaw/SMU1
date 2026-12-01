@@ -50,6 +50,69 @@ const stopChild = async (child) => {
   if (child.exitCode === null) child.kill('SIGKILL');
 };
 
+async function startProjectionRenderer() {
+  const port = await freePort();
+  const origin = `http://127.0.0.1:${port}`;
+  const astroCli = await resolveAstroCli(ROOT);
+  const { CODEX_CI: _codexCi, ...foregroundEnvironment } = process.env;
+  const renderer = spawn(process.execPath, createParentBoundNodeArgs(astroCli, [
+    'dev', '--ignore-lock', '--host', '127.0.0.1', '--port', String(port)
+  ]), {
+    cwd: ROOT,
+    env: {
+      ...foregroundEnvironment,
+      CI: 'false',
+      ASTRO_TELEMETRY_DISABLED: '1',
+      ASTRO_DEV_BACKGROUND: 'foreground-parent-bound',
+      BASE_PATH: '/',
+      DEPLOY_TARGET: 'development',
+      SMU1_LOCAL_ADMIN: 'true',
+      SMU1_ADMIN_LAUNCHER_REPO_IDENTITY: createAdminRepoIdentity(ROOT),
+      TEST_SITE_URL: origin
+    },
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+    windowsHide: true,
+    shell: false
+  });
+  let rendererLog = '';
+  renderer.stdout.on('data', (chunk) => { rendererLog = `${rendererLog}${chunk}`.slice(-12_000); });
+  renderer.stderr.on('data', (chunk) => { rendererLog = `${rendererLog}${chunk}`.slice(-12_000); });
+  const waitForPage = async (url) => {
+    const timeoutMs = 180_000;
+    const signal = AbortSignal.timeout(timeoutMs);
+    let lastAttempt = 'No response';
+    while (!signal.aborted && renderer.exitCode === null && renderer.signalCode === null) {
+      let response;
+      try {
+        response = await fetch(url, { signal, redirect: 'manual' });
+        await response.arrayBuffer();
+      } catch (error) {
+        lastAttempt = error.cause?.code || error.message;
+        if (signal.aborted) break;
+        await delay(300);
+        continue;
+      }
+      if (response.status === 200) return;
+      lastAttempt = `HTTP ${response.status} ${response.statusText}`;
+      break;
+    }
+    const reason = renderer.exitCode !== null || renderer.signalCode !== null
+      ? `exited (${renderer.exitCode ?? renderer.signalCode})`
+      : signal.aborted ? `timed out after ${timeoutMs} ms` : 'did not render the requested page';
+    throw new Error(`Astro renderer ${reason}. GET ${url}: ${lastAttempt}\n${rendererLog}`);
+  };
+  return { renderer, origin, waitForPage };
+}
+
+function canvasUrl(route, origin, session) {
+  const url = new URL(route, origin);
+  url.searchParams.set('__smu1_editor', '1');
+  url.searchParams.set('editorSession', session);
+  url.searchParams.set('editorRevision', '1');
+  url.searchParams.set('editorMode', 'edit');
+  return url.href;
+}
+
 test('page-first relation registry resolves only declared target collections', () => {
   const selectBinding = { relationCollection: 'projects', relationCollections: ['projects', 'unknown'] };
   const listBinding = { relationCollections: ['product-sections', 'services', 'services'] };
@@ -433,49 +496,15 @@ test('direction related live projection rebuilds production-shaped DOM without H
   assert.match(component, /editorCanvas && \(\s*<button[\s\S]*empty-direction-related/u);
 });
 
-test('direction related browser projection preserves child binding identity through reorder and empty recovery', { timeout: 120_000 }, async () => {
-  const port = await freePort();
-  const origin = `http://127.0.0.1:${port}`;
-  const astroCli = await resolveAstroCli(ROOT);
-  const { CODEX_CI: _codexCi, ...foregroundEnvironment } = process.env;
-  const renderer = spawn(process.execPath, createParentBoundNodeArgs(astroCli, [
-    'dev', '--ignore-lock', '--host', '127.0.0.1', '--port', String(port)
-  ]), {
-    cwd: ROOT,
-    env: {
-      ...foregroundEnvironment,
-      CI: 'false',
-      ASTRO_TELEMETRY_DISABLED: '1',
-      ASTRO_DEV_BACKGROUND: 'foreground-parent-bound',
-      BASE_PATH: '/',
-      DEPLOY_TARGET: 'development',
-      SMU1_LOCAL_ADMIN: 'true',
-      SMU1_ADMIN_LAUNCHER_REPO_IDENTITY: createAdminRepoIdentity(ROOT),
-      TEST_SITE_URL: origin
-    },
-    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
-    windowsHide: true,
-    shell: false
-  });
-  let rendererLog = '';
-  renderer.stdout.on('data', (chunk) => { rendererLog = `${rendererLog}${chunk}`.slice(-12_000); });
-  renderer.stderr.on('data', (chunk) => { rendererLog = `${rendererLog}${chunk}`.slice(-12_000); });
+test('direction related browser projection preserves child binding identity through reorder and empty recovery', { timeout: 300_000 }, async () => {
+  const { renderer, origin, waitForPage } = await startProjectionRenderer();
   const browser = new CdpBrowser({ safetyMode: 'public-read-only' });
   try {
-    const deadline = Date.now() + 60_000;
-    while (Date.now() < deadline) {
-      if (renderer.exitCode !== null) throw new Error(`Astro renderer exited early (${renderer.exitCode}).\n${rendererLog}`);
-      if (await fetch(`${origin}/`).then((response) => response.status < 500).catch(() => false)) break;
-      await delay(120);
-    }
-    await browser.start();
     const session = randomUUID();
-    const url = new URL('/blagoustroystvo-territoriy/', origin);
-    url.searchParams.set('__smu1_editor', '1');
-    url.searchParams.set('editorSession', session);
-    url.searchParams.set('editorRevision', '1');
-    url.searchParams.set('editorMode', 'edit');
-    await browser.navigate(url.href, { waitAfterMs: 120 });
+    const url = canvasUrl('/blagoustroystvo-territoriy/', origin, session);
+    await waitForPage(url);
+    await browser.start();
+    await browser.navigate(url, { waitAfterMs: 120 });
     const baseline = await browser.evaluate(`(() => {
       const section = document.querySelector('section.direction-related[data-smu1-binding-id]');
       if (!(section instanceof HTMLElement)) return { error: 'missing direction section' };
@@ -689,43 +718,11 @@ test('direction related browser projection preserves child binding identity thro
   }
 });
 
-test('project and product relation projections preserve keyed bindings in Chromium', { timeout: 120_000 }, async () => {
-  const port = await freePort();
-  const origin = `http://127.0.0.1:${port}`;
-  const astroCli = await resolveAstroCli(ROOT);
-  const { CODEX_CI: _codexCi, ...foregroundEnvironment } = process.env;
-  const renderer = spawn(process.execPath, createParentBoundNodeArgs(astroCli, [
-    'dev', '--ignore-lock', '--host', '127.0.0.1', '--port', String(port)
-  ]), {
-    cwd: ROOT,
-    env: {
-      ...foregroundEnvironment,
-      CI: 'false',
-      ASTRO_TELEMETRY_DISABLED: '1',
-      ASTRO_DEV_BACKGROUND: 'foreground-parent-bound',
-      BASE_PATH: '/',
-      DEPLOY_TARGET: 'development',
-      SMU1_LOCAL_ADMIN: 'true',
-      SMU1_ADMIN_LAUNCHER_REPO_IDENTITY: createAdminRepoIdentity(ROOT),
-      TEST_SITE_URL: origin
-    },
-    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
-    windowsHide: true,
-    shell: false
-  });
-  let rendererLog = '';
-  renderer.stdout.on('data', (chunk) => { rendererLog = `${rendererLog}${chunk}`.slice(-12_000); });
-  renderer.stderr.on('data', (chunk) => { rendererLog = `${rendererLog}${chunk}`.slice(-12_000); });
+test('project and product relation projections preserve keyed bindings in Chromium', { timeout: 300_000 }, async () => {
+  const { renderer, origin, waitForPage } = await startProjectionRenderer();
   const browser = new CdpBrowser({ safetyMode: 'public-read-only' });
   const session = randomUUID();
-  const navigateCanvas = async (route) => {
-    const url = new URL(route, origin);
-    url.searchParams.set('__smu1_editor', '1');
-    url.searchParams.set('editorSession', session);
-    url.searchParams.set('editorRevision', '1');
-    url.searchParams.set('editorMode', 'edit');
-    await browser.navigate(url.href, { waitAfterMs: 150 });
-  };
+  const navigateCanvas = (route) => browser.navigate(canvasUrl(route, origin, session), { waitAfterMs: 150 });
   const postProjection = async (bindingId, value, sequence) => browser.evaluate(`(() => {
     window.postMessage({
       protocol: 'smu1-editor-bridge', version: 1,
@@ -735,15 +732,10 @@ test('project and product relation projections preserve keyed bindings in Chromi
     return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   })()`);
   try {
-    const deadline = Date.now() + 60_000;
-    while (Date.now() < deadline) {
-      if (renderer.exitCode !== null) throw new Error(`Astro renderer exited early (${renderer.exitCode}).\n${rendererLog}`);
-      if (await fetch(`${origin}/`).then((response) => response.status < 500).catch(() => false)) break;
-      await delay(120);
-    }
+    const firstRoute = '/vypolnennye-obekty/remont-skvera-na-ulitse-gogolya/';
+    await waitForPage(canvasUrl(firstRoute, origin, session));
     await browser.start();
-
-    await navigateCanvas('/vypolnennye-obekty/remont-skvera-na-ulitse-gogolya/');
+    await navigateCanvas(firstRoute);
     const projectBaseline = await browser.evaluate(`(() => {
       const grid = document.querySelector('.v2-project-detail__direction-grid[data-smu1-binding-id]');
       if (!(grid instanceof HTMLElement)) return { error: 'missing project direction grid' };
