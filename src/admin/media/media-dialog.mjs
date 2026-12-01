@@ -85,6 +85,8 @@ export function createMediaDialog({ dialog, body, confirmButton, notifications, 
       : queue.length
         ? context?.multiple ? `Применить итоговый порядок (${queue.length})` : 'Добавить в черновик'
         : 'Добавить в черновик';
+    const retryCount = queue.filter((item) => item.file && item.serverError && !item.error).length;
+    if (!busy && retryCount) confirmButton.textContent = 'Повторить загрузку (' + retryCount + ')';
     body.setAttribute('aria-busy', String(busy));
     for (const control of body.querySelectorAll('button, input, select')) {
       if (control.dataset.mediaCancel === 'true') control.disabled = false;
@@ -285,11 +287,19 @@ export function createMediaDialog({ dialog, body, confirmButton, notifications, 
         ? 'Новые видео не отправляются в staging. Доступен только выбор уже сохранённого canonical MP4/WebM.'
         : `Окна загрузки: до ${WINDOW_ITEMS} файлов, не более двух запросов одновременно. Порядок очереди сохраняется независимо от скорости ответа.` })
     );
+    if (context?.projectGallery) {
+      const checkbox = element('input', { attrs: { type: 'checkbox' } });
+      checkbox.checked = context.showGalleryOnPage;
+      checkbox.addEventListener('change', () => { context.showGalleryOnPage = checkbox.checked; });
+      body.append(element('label', { className: 'admin-alert' }, [checkbox,
+        'Показать выбранные фото в этом порядке на странице объекта. Выбранная обложка будет в архиве и на первом экране.'
+      ]));
+    }
     if (busy) {
       body.append(element('div', { className: 'admin-alert admin-alert--warning' }, [
         icon('warning'),
         element('div', { className: 'admin-section-stack' }, [
-          element('p', { text: 'Идёт server-side проверка. Можно запросить отмену: уже подтверждённые файлы будут точно сверены по batch status.' }),
+          element('p', { text: 'Проверяем фотографии. Можно остановить оставшиеся загрузки. Успешные файлы сохранятся в очереди.' }),
           element('button', {
             className: 'admin-btn admin-btn--danger admin-btn--small',
             dataset: { mediaCancel: true },
@@ -323,7 +333,7 @@ export function createMediaDialog({ dialog, body, confirmButton, notifications, 
         ]));
       }
       body.append(element('section', { className: 'admin-card' }, [
-        element('div', { className: 'admin-card__header' }, [element('h3', { text: 'Canonical originals' }), element('button', { className: 'admin-btn admin-btn--quiet admin-btn--small', attrs: { type: 'button' }, on: { click: () => { libraryOpen = false; render(); } } }, ['Закрыть'])]),
+        element('div', { className: 'admin-card__header' }, [element('h3', { text: 'Медиатека' }), element('button', { className: 'admin-btn admin-btn--quiet admin-btn--small', attrs: { type: 'button' }, on: { click: () => { libraryOpen = false; render(); } } }, ['Закрыть'])]),
         element('div', { className: 'admin-card__body admin-section-stack' }, [
           element('div', { className: 'admin-list-editor__footer' }, [searchInput, element('button', { className: 'admin-btn admin-btn--small', attrs: { type: 'button' }, on: { click: () => void openLibrary({ page: 1, search: searchInput.value }) } }, ['Найти'])]),
           libraryBody,
@@ -426,7 +436,7 @@ export function createMediaDialog({ dialog, body, confirmButton, notifications, 
 
   return Object.freeze({
     open(nextContext = null) {
-      context = nextContext;
+      context = nextContext && { ...nextContext, showGalleryOnPage: Boolean(nextContext.projectGallery && !nextContext.content?.presentation?.publicGallery?.length && !nextContext.content?.gallery?.length) };
       queue = [];
       nextSourceOrder = 0;
       selectedIndex = -1;

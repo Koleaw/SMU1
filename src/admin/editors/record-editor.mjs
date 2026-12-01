@@ -221,7 +221,7 @@ function mediaControl(definition, collection, initialValue, update, onMediaReque
 
 function galleryControl(definition, collection, initialValue, update, onMediaRequest, getContent, resolveMediaSource) {
   const grid = element('div', { className: 'admin-media-grid' });
-  const hint = element('p', { className: 'admin-field__hint', text: 'Порядок ниже станет порядком галереи после сохранения. Фото и подписи перемещаются вместе.' });
+  const hint = element('p', { className: 'admin-field__hint', text: collection === 'projects' && definition.path === 'gallery' ? 'Нажмите «Выбрать несколько фото», чтобы задать порядок на странице объекта и назначить обложку.' : 'Фото и подписи перемещаются вместе.' });
   let current = Array.isArray(initialValue) ? clone(initialValue) : [];
 
   function commit(label, coalesceKey = '') { update(definition.path, current, { label, coalesceKey }); }
@@ -273,6 +273,7 @@ function galleryControl(definition, collection, initialValue, update, onMediaReq
       on: { click: () => onMediaRequest?.({
         path: definition.path,
         role: definition.role,
+        projectGallery: collection === 'projects' && definition.path === 'gallery',
         multiple: true,
         existing: clone(current),
         itemKind: definition.itemKind,

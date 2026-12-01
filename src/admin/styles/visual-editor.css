@@ -235,6 +235,7 @@ button { color: inherit; }
   transition: opacity .18s ease, visibility .18s ease;
 }
 .ve-app[data-nav-collapsed="true"] .ve-navigator { visibility: hidden; opacity: 0; }
+.ve-create-project { align-self: stretch; margin: 0 18px 10px; text-decoration: none; }
 .ve-navigator__head { display: flex; align-items: flex-start; justify-content: space-between; padding: 18px 18px 10px; }
 .ve-navigator__head h2 { margin: 0; font-size: 20px; line-height: 1.1; letter-spacing: -.025em; }
 .ve-search { display: flex; align-items: center; gap: 7px; min-height: 38px; margin: 0 14px; padding: 0 10px; border: 1px solid var(--ve-line); border-radius: 8px; background: #f7f9f8; }

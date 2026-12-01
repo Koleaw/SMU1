@@ -121,6 +121,7 @@ const adminBase = withBase('/admin/');
               </div>
               <button id="veCommandOpen" class="ve-icon-button" type="button" aria-label="Командная палитра" aria-haspopup="dialog" aria-controls="veCommandDialog" title="Командная палитра (Ctrl+K)">⌘</button>
             </div>
+            <a class="ve-button ve-create-project" href={withBase('/admin/all-materials/?view=projects&create=project')}>Добавить объект</a>
             <label class="ve-search">
               <span class="ve-sr-only">Поиск страниц</span>
               <span aria-hidden="true">⌕</span>
@@ -145,7 +146,7 @@ const adminBase = withBase('/admin/');
             <div id="vePageTree" class="ve-page-tree" role="tree" aria-label="Все страницы"></div>
             <div class="ve-navigator__footer">
               <a href={withBase('/admin/all-materials/')} class="ve-secondary-link">Все материалы <span>Таблица и технические поля</span></a>
-              <button id="veGlobalSettings" class="ve-secondary-link" type="button">Общие настройки <span>Контакты, меню и Footer</span></button>
+              <button id="veGlobalSettings" class="ve-secondary-link" type="button">Общие настройки <span>Контакты, меню и подвал</span></button>
             </div>
           </aside>
 

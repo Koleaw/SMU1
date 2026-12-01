@@ -7,7 +7,7 @@ import { renderEditorWorkspace } from './editor-workspace.mjs';
 import { renderPublishPanel } from '../publish/publish-panel.mjs';
 import { renderHistoryPanel } from '../history/history-panel.mjs';
 import { createMediaDialog } from '../media/media-dialog.mjs';
-import { planCanonicalMediaSelection } from '../media/media-selection.mjs';
+import { planCanonicalMediaSelection, projectPresentationForMedia } from '../media/media-selection.mjs';
 import { createMediaScheduler } from '../../../tools/admin-api/media-scheduler.mjs';
 import { createDraftDefaults, COLLECTION_LABELS, isOrdinaryPublicRouteAvailable, publicRouteFor, VISIBILITY_FIELDS } from '../metadata/editor-fields.mjs';
 import { required, clear, element, debounce, focusWithoutScroll, safeExternalOpen } from '../ui/dom.mjs';
@@ -518,6 +518,12 @@ export async function startAdminApp() {
     const legacyNotice = root.dataset.legacyNotice;
     if (legacyNotice) notifications.toast(legacyNotice, { type: 'info', duration: 8000 });
     await handleRoute(router.current);
+    const url = new URL(location.href);
+    if (url.searchParams.get('create') === 'project') {
+      url.searchParams.delete('create');
+      history.replaceState(history.state, '', url);
+      openCreateDialog('projects');
+    }
   }
 
   function showApp(payload) {
@@ -1299,6 +1305,15 @@ export async function startAdminApp() {
     const parentField = required(createForm, '#adminCreateParentField');
     const presentationField = required(createForm, '#adminCreatePresentationField');
     const parent = required(createForm, '#adminCreateParent');
+    const direction = required(createForm, '#adminProjectDirection');
+    required(createForm, '#adminProjectDirectionField').hidden = type !== 'projects';
+    clear(direction);
+    direction.append(element('option', { text: 'Выберу позже', attrs: { value: '' } }));
+    for (const collection of ['services', 'product-sections']) {
+      for (const entry of state.summaries.get(collection) || []) {
+        if (entry.isActive !== false) direction.append(element('option', { text: entry.title, attrs: { value: entry.slug } }));
+      }
+    }
     parentField.hidden = !['products', 'product-categories'].includes(type);
     presentationField.hidden = type !== 'products';
     clear(parent);
@@ -1312,6 +1327,15 @@ export async function startAdminApp() {
     const collection = String(form.get('collection'));
     const content = createDraftDefaults(collection, { title: String(form.get('title')), parentSlug: String(form.get('parentSlug') || ''), presentationType: String(form.get('presentationType') || 'standard'), order: ((state.summaries.get(collection)?.length || 0) + 1) * 10 });
     if (!content) return;
+    if (collection === 'projects') {
+      const direction = required(createForm, '#adminProjectDirection');
+      const option = direction.selectedOptions[0];
+      if (option?.value) {
+        content.presentation = projectPresentationForMedia({ relatedDirections: [{
+          id: 'direction-' + option.value, label: option.text, href: '/' + option.value + '/', context: 'Направление работ', order: 10
+        }] });
+      }
+    }
     const record = createRecordState({ collection, slug: content.slug, content, revision: 'missing', schemaVersion: 'h6-content-v1', isNew: true });
     state.workspace = null;
     state.current = record;
@@ -1580,6 +1604,15 @@ export async function startAdminApp() {
       if (context.coverPath && coverLease) {
         usedCanonicalPaths.add(coverLease.canonicalPath);
         updateCurrent(context.coverPath, coverLease.canonicalPath, { label: 'Явно выбрать обложку', forceControlSync: true });
+      }
+      if (targetRecord.collection === 'projects' && context.projectGallery && context.showGalleryOnPage) {
+        const presentation = projectPresentationForMedia(content.presentation);
+        presentation.publicGallery = paths.filter((path) => !presentation.mediaRoles?.[path]?.includes('excluded'));
+        if (coverLease && presentation.publicGallery.includes(coverLease.canonicalPath)) {
+          presentation.archiveCoverMedia = coverLease.canonicalPath;
+          presentation.detailHeroMedia = coverLease.canonicalPath;
+        }
+        updateCurrent('presentation', presentation, { label: 'Применить фотографии к странице объекта' });
       }
       const retainedByPath = new Map();
       const alreadyStagedPaths = new Set(targetRecord.stagedMedia.map((lease) => lease.canonicalPath));

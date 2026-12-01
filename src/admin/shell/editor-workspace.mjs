@@ -105,6 +105,7 @@ export function renderEditorWorkspace({
   const redoButton = element('button', { className: 'admin-btn admin-btn--icon', attrs: { type: 'button', title: 'Вернуть действие (Ctrl/Cmd+Shift+Z)', 'aria-label': 'Вернуть действие' }, on: { click: actions.redo } }, [icon('redo')]);
   const resetButton = element('button', { className: 'admin-btn', attrs: { type: 'button' }, on: { click: actions.reset } }, ['Отменить изменения']);
   const localButton = element('button', { className: 'admin-btn', attrs: { type: 'button' }, on: { click: actions.openLocal } }, [icon('external'), element('span', { text: 'Открыть локальную страницу' })]);
+  const visualLink = element('a', { className: 'admin-btn', text: 'Изменить на странице' });
   const deployedButton = element('button', { className: 'admin-btn', attrs: { type: 'button' }, on: { click: actions.openDeployed } }, [icon('external'), element('span', { text: 'Открыть на тестовом сайте' })]);
   const hideButton = isVisibleRecord(current.collection, current.content) !== null
     ? element('button', { className: 'admin-btn', attrs: { type: 'button' }, on: { click: actions.hide } }, ['Скрыть с сайта'])
@@ -113,7 +114,7 @@ export function renderEditorWorkspace({
     ? element('button', { className: 'admin-btn admin-btn--small', attrs: { type: 'button' }, on: { click: actions.duplicate } }, [icon('copy'), 'Создать копию'])
     : null;
 
-  actionBar.append(saveButton, undoButton, redoButton, resetButton, localButton, deployedButton, hideButton);
+  actionBar.append(saveButton, undoButton, redoButton, resetButton, visualLink, localButton, deployedButton, hideButton);
   header.append(
     element('button', { className: 'admin-btn admin-btn--quiet admin-mobile-only', attrs: { type: 'button' }, on: { click: actions.back } }, [icon('arrowLeft'), view.title]),
     element('div', { className: 'admin-editor__identity' }, [
@@ -170,6 +171,8 @@ export function renderEditorWorkspace({
     current.content = content;
     title.textContent = content.title || current.slug;
     const route = publicRouteFor(current.collection, content, relations);
+    visualLink.hidden = !route || current.isNew || snapshot.dirty || !['projects', 'products', 'jobs', 'product-categories', 'product-sections', 'static-pages', 'services'].includes(current.collection);
+    if (!visualLink.hidden) visualLink.href = siteBase.replace(/\/$/u, '') + '/admin/?' + new URLSearchParams({ page: route });
     routeText.textContent = route ? `Путь: ${route}` : 'Публичный путь не применяется';
     const changed = countDiff(current.loadedContent, content);
     dirtyCount.textContent = snapshot.dirty ? `Изменено полей: ${changed}` : 'Нет несохранённых изменений';

@@ -332,7 +332,7 @@ export const EDITOR_GROUPS = Object.freeze({
     ]),
     group('visibility', 'Состояние материала', [toggle('isActive', 'Показывать объект', 'Скрытый объект можно сохранить и продолжить заполнять.')]),
     group('photos', 'Исходные фотографии объекта', [
-      media('coverImage', 'Совместимая обложка', { role: 'cover', hint: 'Для публичной страницы выберите обложку архива в визуальном редакторе. Это поле хранится для совместимости.' }),
+      media('coverImage', 'Совместимая обложка', { role: 'cover', hint: 'Чтобы назначить обложку на странице и в архиве, выберите её при добавлении фотографий в галерею.' }),
       media('image', 'Совместимое основное фото', { advanced: true, role: 'legacy-cover' }),
       gallery('gallery', 'Исходная галерея', { itemKind: 'project', role: 'gallery', hint: 'После сохранения откройте объект в визуальном редакторе и назначьте фотографиям публичные роли и порядок.' }),
       gallery('images', 'Дополнительная совместимая галерея', { advanced: true, itemKind: 'project', role: 'gallery' })
@@ -491,7 +491,10 @@ export const EDITOR_GROUPS = Object.freeze({
     group('visibility', 'Состояние материала', [toggle('isActive', 'Страница доступна'), toggle('showInMenu', 'Показывать в меню'), toggle('showBadge', 'Показывать отметку')]),
     group('photos', 'Медиа', [media('image', 'Основное фото'), media('heroMediaPoster', 'Постер первого экрана'), media('heroMediaPosterMobile', 'Мобильный постер'), media('heroMediaVideo', 'Видео первого экрана'), media('heroMediaVideoMobile', 'Мобильное видео'), text('heroMediaCaption', 'Подпись к медиа')]),
     group('home', 'Блоки главной и доверия', [text('pathwaysKicker', 'Надзаголовок направлений'), text('pathwaysTitle', 'Заголовок направлений'), field('pathwayCards', 'Карточки направлений', 'json-readonly', { wide: true, legacy: true }), text('productsTitle', 'Заголовок товаров'), area('productsIntro', 'Введение к товарам'), text('servicesTitle', 'Заголовок услуг'), area('servicesIntro', 'Введение к услугам'), text('trustTitle', 'Заголовок доверительного блока'), area('trustText', 'Текст доверительного блока'), media('trustImage', 'Фото доверительного блока'), text('trustCaption', 'Подпись к фото'), text('contactTitle', 'Заголовок контактов'), area('contactDescription', 'Описание контактов'), text('contactSecondaryHref', 'Ссылка второй контактной кнопки'), text('contactPhonePrimaryLabel', 'Подпись основного телефона'), text('contactPhoneSecondaryLabel', 'Подпись дополнительного телефона'), text('contactTelegramLabel', 'Подпись Telegram'), text('contactEmailLabel', 'Подпись электронной почты'), text('contactAddressLabel', 'Подпись адреса'), text('contactRegionsLabel', 'Подпись географии')]),
-    group('gateway-projects', 'Проекты в доверительном gateway', [
+    group('selected-projects', 'Объекты под первым экраном главной', [
+      field('relatedProjectSlugs', 'Объекты и их порядок', 'relation-list', { relationCollections: ['projects'], wide: true })
+    ], { appliesToSlugs: ['home'], collapsible: true }),
+    group('gateway-projects', 'Фотографии для перехода в архив', [
       field('gatewayProjectSlugs', 'Объекты и их порядок', 'relation-list', { relationCollections: ['projects'], wide: true })
     ], { appliesToSlugs: ['home', 'o-nas'], collapsible: true }),
     group('company-presentation', 'Медиа первого экрана компании', [

@@ -223,6 +223,8 @@ function displayValue(value) {
 
 function fieldLabel(path) {
   const labels = {
+    city: 'Город', category: 'Категория', whatWasDone: 'Что выполнила СМУ-1', order: 'Порядок',
+    context: 'Подпись направления', label: 'Название ссылки',
     title: 'Название', heroTitle: 'Заголовок страницы', heroDescription: 'Вводный текст',
     heroKicker: 'Надпись над заголовком', heroPrimaryLabel: 'Основная кнопка',
     heroSecondaryLabel: 'Вторая кнопка', shortDescription: 'Короткое описание', leadText: 'Вводный текст',
@@ -5780,7 +5782,7 @@ export async function startVisualEditor() {
       ...[...state.inMemoryMediaQueues.entries()].filter(([, queue]) => queue.cancelled !== true).map(([key]) => key)
     ]);
     syncMediaQueueState();
-    const initialRoute = normalizeRoute(root.dataset.initialRoute || '/');
+    const initialRoute = normalizeRoute(new URL(location.href).searchParams.get('page') || root.dataset.initialRoute || '/');
     const initialPage = state.pageByRoute.get(initialRoute) || state.pageByRoute.get('/') || state.pages[0];
     await openPage(initialPage);
     const draftCleanup = await draftStore.cleanup({

@@ -1,4 +1,4 @@
-import { normalizeProjectMediaItem } from './projectMedia.mjs';
+import { normalizeProjectMediaItem, projectMediaPath } from './projectMedia.mjs';
 
 export type RawProjectImage =
   | string
@@ -52,11 +52,14 @@ export function getProjectImages(project: ProjectImageSource): ProjectImage[] {
   };
 
   const cover = project.coverImage || project.image;
-  const normalizedCover = normalizeImage(cover, title, captions[0]);
+  // A cover is a reference to a photo. Keep its edited gallery metadata when
+  // the same file also leads the deduplicated image list.
+  const gallery = Array.isArray(project.gallery) ? project.gallery : [];
+  const coverEntry = cover && gallery.find(item => typeof item === 'object' && projectMediaPath(item) === cover);
+  const normalizedCover = normalizeImage(coverEntry || cover, title, captions[0]);
   if (cover !== undefined && !normalizedCover) console.warn(`[projects] ${title}: некорректное главное изображение пропущено.`);
   add(normalizedCover);
 
-  const gallery = Array.isArray(project.gallery) ? project.gallery : [];
   gallery.forEach((image, index) => {
     const normalized = normalizeImage(image, title, captions[index + 1] || captions[index]);
     if (!normalized) console.warn(`[projects] ${title}: gallery[${index}] без строкового src пропущен.`);
