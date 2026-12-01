@@ -105,7 +105,7 @@ test('registered exact cleanup retries transient Git removal and fails closed wi
       delays: [0, 0],
       wait: async () => {},
       execFile: async (_command, args) => {
-        assert.deepEqual(args.slice(0, 3), ['worktree', 'remove', '--force']);
+        assert.deepEqual(args.slice(-4), ['worktree', 'remove', '--force', workspace]);
         attempts += 1;
         throw Object.assign(new Error('fixture lock'), { code: 'EBUSY' });
       }

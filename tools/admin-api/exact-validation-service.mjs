@@ -27,6 +27,9 @@ const EDITABLE_ROOTS = Object.freeze([
 ]);
 const IGNORED_DIRTY_ROOTS = Object.freeze(['.admin-runtime/', '.astro/', 'dist/', 'node_modules/', 'public/_media/h5/']);
 const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000;
+// Git copies and removes the entire snapshot on the owner's storage.
+const WORKTREE_IO_TIMEOUT_MS = 10 * 60 * 1000;
+const WORKTREE_COMMAND = process.platform === 'win32' ? ['-c', 'core.longpaths=true', 'worktree'] : ['worktree'];
 
 // These lists are part of the release identity contract. Keep them explicit:
 // silently dropping a renamed schema, binding or media implementation file
@@ -742,10 +745,10 @@ export async function cleanupExactWorkspace({ repoRoot, runtimeDir, runId, depen
   if (registered) {
     const execute = options.execFile || execFileAsync;
     try {
-      await executeWithTransientRetry(() => execute('git', ['worktree', 'remove', '--force', workspace], {
+      await executeWithTransientRetry(() => execute('git', [...WORKTREE_COMMAND, 'remove', '--force', workspace], {
         cwd: repoRoot,
         windowsHide: true,
-        timeout: 120_000,
+        timeout: WORKTREE_IO_TIMEOUT_MS,
         maxBuffer: 10 * 1024 * 1024
       }), { ...options, retryAll: true });
     } catch (error) {
@@ -938,8 +941,8 @@ export async function runExactSnapshot({ repoRoot, runtimeDir, snapshot, environ
   }
   let dependencyLinkInstalled = false;
   try {
-    await execFileAsync('git', ['worktree', 'add', '--detach', workspace, snapshot.sourceSha], {
-      cwd: repoRoot, windowsHide: true, timeout: 120_000, maxBuffer: 10 * 1024 * 1024
+    await execFileAsync('git', [...WORKTREE_COMMAND, 'add', '--detach', workspace, snapshot.sourceSha], {
+      cwd: repoRoot, windowsHide: true, timeout: WORKTREE_IO_TIMEOUT_MS, maxBuffer: 10 * 1024 * 1024
     });
     for (const item of snapshot.files) {
       const destination = path.join(workspace, ...item.path.split('/'));
