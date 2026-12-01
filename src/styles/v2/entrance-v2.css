@@ -32,7 +32,7 @@ html[data-v2-public-route='true'] :is([data-v2-reveal], [data-reveal]).v2-image-
 }
 
 /* Waiting state: only explicitly marked semantic groups are prepared. */
-html[data-v2-motion-profile='normal']:is(
+html[data-v2-motion-profile='normal']:not([data-v2-immediate-entry]):is(
   [data-v2-entrance-state='armed'],
   [data-v2-entrance-state='waiting']
 ) :is([data-v2-entrance-role], [data-v2-entrance-runtime-role]):not([data-v2-entrance-node='settled']),
@@ -41,7 +41,7 @@ html[data-v2-motion-profile='normal'] [data-v2-entrance-node='pending'] {
   translate: 0 22px;
 }
 
-html[data-v2-motion-profile='normal']:is(
+html[data-v2-motion-profile='normal']:not([data-v2-immediate-entry]):is(
   [data-v2-entrance-state='armed'],
   [data-v2-entrance-state='waiting']
 ) :is(
@@ -57,7 +57,7 @@ html[data-v2-motion-profile='normal'] [data-v2-entrance-node='pending']:is(
   scale: 1.018;
 }
 
-html[data-v2-motion-profile='normal']:is(
+html[data-v2-motion-profile='normal']:not([data-v2-immediate-entry]):is(
   [data-v2-entrance-state='armed'],
   [data-v2-entrance-state='waiting']
 ) :is(
@@ -73,7 +73,7 @@ html[data-v2-motion-profile='normal'] [data-v2-entrance-node='pending']:is(
   translate: 0 -10px;
 }
 
-html[data-v2-motion-profile='normal']:is(
+html[data-v2-motion-profile='normal']:not([data-v2-immediate-entry]):is(
   [data-v2-entrance-state='armed'],
   [data-v2-entrance-state='waiting']
 ) :is(
@@ -87,7 +87,7 @@ html[data-v2-motion-profile='normal'] [data-v2-entrance-node='pending']:is(
   translate: 0 34px;
 }
 
-html[data-v2-motion-profile='normal']:is(
+html[data-v2-motion-profile='normal']:not([data-v2-immediate-entry]):is(
   [data-v2-entrance-state='armed'],
   [data-v2-entrance-state='waiting']
 ) :is(

@@ -697,7 +697,10 @@ const initializeEntranceRoot = async (root: HTMLElement) => {
     const declaredItems = collectDeclaredEntranceItems(root);
     const hashTarget = scope === 'hash-target' ? findHashTarget() : null;
 
+    // A direct visit has no outgoing page to cover. Keep the rendered hero usable
+    // while below-the-fold media and scroll effects initialize.
     entranceItems = declaredItems.filter((item) => {
+      if (html.dataset.v2ImmediateEntry && scope === 'hero') return false;
       if (isHeaderRole(item.role)) return true;
       if (scope === 'hero') return true;
       if (hashTarget) {

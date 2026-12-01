@@ -336,7 +336,11 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
               bootstrap = 'static';
             } else {
               const alreadySeen = window.sessionStorage.getItem(entrySessionKey) === 'seen';
-              if (!forcedReplay && alreadySeen) {
+              if (!forcedReplay && root.dataset.v2EntryEnabled === 'public') {
+                window.sessionStorage.setItem(entrySessionKey, 'seen');
+                root.dataset.v2ImmediateEntry = 'true';
+                bootstrap = 'static';
+              } else if (!forcedReplay && alreadySeen) {
                 bootstrap = 'static';
               } else {
                 window.sessionStorage.setItem(entrySessionKey, 'seen');

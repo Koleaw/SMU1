@@ -227,7 +227,11 @@ const resolveBootstrapMode = (): EntryState => {
       mode = 'static';
     } else {
       const seen = window.sessionStorage.getItem(SESSION_KEY) === 'seen';
-      if (!forcedReplay && seen) mode = 'static';
+      if (!forcedReplay && html.dataset.v2EntryEnabled === 'public') {
+        html.dataset.v2ImmediateEntry = 'true';
+        window.sessionStorage.setItem(SESSION_KEY, 'seen');
+        mode = 'static';
+      } else if (!forcedReplay && seen) mode = 'static';
       else window.sessionStorage.setItem(SESSION_KEY, 'seen');
     }
   } catch {

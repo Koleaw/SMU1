@@ -1440,7 +1440,7 @@ const introAudit = async (id, href) => {
     const state = document.querySelector('[data-v2-entry-root]')?.getAttribute('data-v2-entry-state') || '';
     return html.dataset.v2EntryBootstrap === 'armed' || ['logo','waiting','opening','assembling'].includes(state);
   })()`, 2500);
-  if (id === 'cold-root') {
+  if (id === 'replay') {
     await waitForCondition(`document.documentElement.dataset.v2EntranceController === 'ready'`, 2500);
     const networkChange = await evaluate(`(() => {
       const html = document.documentElement;
@@ -3077,7 +3077,7 @@ const controllerFailOpenAudit = async () => {
 const entryCancelPersistenceAudit = async () => {
   await setReducedMotion(false);
   await clearOriginStorage();
-  await navigateHref(`${hrefFor(routes.home)}?h4=entry-cancel`, { complete: false, settleMs: 20 });
+  await navigateHref(`${hrefFor(routes.home)}?intro=replay&h4=entry-cancel`, { complete: false, settleMs: 20 });
   const armed = await waitForCondition(`(() => {
     const state = document.querySelector('[data-v2-entry-root]')?.getAttribute('data-v2-entry-state') || '';
     return ['armed','logo','waiting'].includes(state);
@@ -4441,8 +4441,18 @@ try {
   await setViewport(1440, 900, false, 1);
   classifierResolverTableAudit();
 
-  await introAudit('cold-root', hrefFor(routes.home));
-  await introAudit('cold-deep-entry', hrefFor(routes.deep));
+  await introAudit('replay', hrefFor(routes.home) + '?intro=replay');
+  for (const [id, route] of [['cold-root', routes.home], ['cold-deep-entry', routes.deep]]) {
+    await clearOriginStorage();
+    await navigateHref(hrefFor(route), { complete: false, settleMs: 30 });
+    const first = await evaluate(`(() => {
+      const title = document.querySelector('h1');
+      return { title: title?.textContent.trim(), opacity: title && getComputedStyle(title).opacity,
+        immediate: document.documentElement.dataset.v2ImmediateEntry, locked: document.documentElement.classList.contains('v2-entry-scroll-locked') };
+    })()`);
+    record(`entry.${id}.readable`, Boolean(first.title) && first.opacity === '1' && first.immediate === 'true' && !first.locked, first);
+    await waitUntilUsable();
+  }
 
   const reloadTraceStart = (await getTrace()).length;
   await cdp.send('Page.reload', { ignoreCache: true });

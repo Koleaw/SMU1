@@ -35,7 +35,14 @@
 .cookie-banner button:focus-visible { outline: 3px solid var(--hv2-focus, #285d47); outline-offset: 3px; }
 
 @media (max-width: 600px) {
-  .cookie-banner { right: 12px; bottom: 12px; width: calc(100% - 24px); }
-  .cookie-banner__actions { align-items: stretch; flex-direction: column; }
-  .cookie-banner .btn { width: 100%; }
+  .cookie-banner {
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: calc(100% - 16px);
+    gap: 4px;
+    padding: 10px 12px;
+    font-size: .8125rem;
+    line-height: 1.4;
+  }
+  .cookie-banner__more { display: inline-flex; align-items: center; min-height: 44px; }
 }
