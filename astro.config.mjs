@@ -139,7 +139,7 @@ export default defineConfig({
     server: {
       // A local save changes Astro content. A full HMR reload would destroy
       // an unsaved form in another tab before revision checks can run.
-      ...(IS_EXPLICIT_LOCAL_ADMIN ? { hmr: false } : {}),
+      ...(IS_EXPLICIT_LOCAL_ADMIN ? { ws: false } : {}),
       // Temporary saved-page builds must not restart the live editor or discard
       // its in-flight preview request when their config/tsconfig files appear.
       watch: { ignored: ['**/.admin-runtime/**'] },
