@@ -95,6 +95,7 @@ export function classifyAdminAction(action, { isolatedMutations = false } = {}) 
   if (action.tag === 'input' && String(action.type || '').toLowerCase() === 'file') {
     return { policy: 'requires-file-fixture', execute: false };
   }
+  if (action.tag === 'a' && action.classes?.includes('ve-create-project')) return { policy: 'safe-ui-action', execute: true };
   if (action.classes?.includes('ve-tree-item__favorite')) return { policy: 'safe-ui-action', execute: true };
   if ((action.dataActions || []).includes('data-route') || action.role === 'treeitem') {
     return { policy: 'navigation-inventory', execute: false };

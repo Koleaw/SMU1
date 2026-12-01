@@ -633,12 +633,19 @@ try {
           }
           const execution = preparation.prepared || { found: false, executable: false };
           execution.preparation = { restored: preparation.restored, opener: preparation.opener, selectionBaseline: preparation.selectionBaseline || null };
+          const opensProjectForm = action.tag === 'a' && action.classes?.includes('ve-create-project');
           if (execution?.executable) {
-            if (operation === 'click') await browser.dispatchClick(execution.point);
-            else await browser.dispatchKey('Enter', { code: 'Enter' });
+            // A real navigation replaces the editor document. Wait for the new DOM
+            // before probing the dialog that its authenticated bootstrap opens.
+            const navigation = opensProjectForm ? browser.waitForEvent('Page.domContentEventFired') : null;
+            try {
+              if (operation === 'click') await browser.dispatchClick(execution.point);
+              else await browser.dispatchKey('Enter', { code: 'Enter' });
+              if (navigation) await navigation.promise;
+            } finally { navigation?.cancel(); }
           }
           if (execution?.executable) {
-            const deadline = Date.now() + 3000;
+            const deadline = Date.now() + (opensProjectForm ? 20_000 : 3000);
             do {
               execution.after = await browser.evaluate(adminActionStateExpression(action));
               execution.nativeEvents = await browser.evaluate('window.__h6AdminActionTrace?.events || []');

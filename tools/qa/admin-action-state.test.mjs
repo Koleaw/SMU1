@@ -6,6 +6,20 @@ import test from 'node:test';
 import { CdpBrowser, createDistServer, preferredChromePath } from './cdp-browser.mjs';
 import { adminControlPostcondition, findAdminActionElement, isExpectedIsolatedPublishStatus } from './admin-action-state.mjs';
 
+test('project creation requires its destination, project mode and an editable form', () => {
+  const action = { classes: ['ve-create-project'], href: '/admin/all-materials/?view=projects&create=project' };
+  const origin = 'http://127.0.0.1:4300';
+  const before = JSON.stringify({ origin, pathname: '/admin/', dialogOpen: false });
+  const ready = { origin, pathname: '/admin/all-materials/', view: 'projects', dialogOpen: true, collection: 'projects', titleEditable: true };
+  const provesForm = (after) => adminControlPostcondition(action, before, JSON.stringify(after), []);
+  assert.equal(provesForm(ready), true);
+  for (const mismatch of [{ origin: 'http://localhost:8500' }, { pathname: '/admin/' }, { view: 'jobs' },
+    { dialogOpen: false }, { collection: 'products' }, { titleEditable: false }]) {
+    assert.equal(provesForm({ ...ready, ...mismatch }), false);
+  }
+  assert.equal(provesForm(null), false);
+});
+
 test('only the evidenced insecure isolated publish-status denial is expected', () => {
   const allowed = { method: 'GET', status: 403, origin: 'http://127.0.0.1:4321',
     url: 'http://127.0.0.1:4321/api/admin/publish/status', code: 'INSECURE_PUBLISH_DENIED', isolated: true };

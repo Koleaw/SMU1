@@ -28,6 +28,17 @@ export function revealAdminCanvasControl(documentValue, element) {
 
 // Serialized into CDP: reads observable state, never calls application handlers.
 export function readAdminControlState(documentValue, action, element) {
+  if (!documentValue.body) return null;
+  if (action.classes?.includes('ve-create-project')) {
+    const url = new URL(documentValue.location.href);
+    const dialog = documentValue.querySelector('#adminCreateDialog');
+    const title = dialog?.querySelector('#adminCreateName');
+    return JSON.stringify({
+      origin: url.origin, pathname: url.pathname, view: url.searchParams.get('view'),
+      dialogOpen: dialog?.open === true, collection: dialog?.querySelector('#adminCreateType')?.value,
+      titleEditable: Boolean(title && !title.readOnly && !title.disabled && title.getClientRects().length)
+    });
+  }
   const frame = documentValue.querySelector('#veFrame');
   const canvas = frame?.contentDocument;
   const win = documentValue.defaultView;

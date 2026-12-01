@@ -33,6 +33,17 @@ export function isExpectedIsolatedPublishStatus({ method, status, origin, url, c
 }
 
 export function adminControlPostcondition(action, before, after, _requests, activation = null) {
+  if (action.classes?.includes('ve-create-project')) {
+    try {
+      const previous = JSON.parse(before), next = JSON.parse(after);
+      const destination = new URL(action.href, previous.origin);
+      return previous.dialogOpen === false && destination.origin === previous.origin
+        && destination.pathname.endsWith('/admin/all-materials/') && destination.searchParams.get('create') === 'project'
+        && destination.searchParams.get('view') === 'projects' && next.origin === destination.origin
+        && next.pathname === destination.pathname && next.view === 'projects'
+        && next.dialogOpen && next.collection === 'projects' && next.titleEditable;
+    } catch { return false; }
+  }
   if (action.containerId === 'veOverlay') {
     let previous, next;
     try { previous = JSON.parse(before); next = JSON.parse(after); } catch { return false; }
