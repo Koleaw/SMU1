@@ -14,7 +14,7 @@ test('Home owns button destinations and contact-channel labels separately from g
   const source = read('src/components/v2/home-final/HomeFinal.astro');
   const accepted = {
     heroPrimaryHref: '#contact',
-    heroSecondaryHref: '/vypolnennye-obekty/',
+    heroSecondaryHref: '#selected-projects',
     contactSecondaryHref: '/kontakty/',
     contactPhonePrimaryLabel: 'Основной телефон',
     contactPhoneSecondaryLabel: 'Дополнительный телефон',
@@ -28,6 +28,12 @@ test('Home owns button destinations and contact-channel labels separately from g
     assert.equal(home[fieldPath], value);
     assert.ok(getFieldCoverage('static-pages', fieldPath), fieldPath);
     assert.match(source, new RegExp(`home\.${fieldPath}`, 'u'), fieldPath);
+  }
+  assert.ok(source.includes('id="selected-projects"'));
+  for (const slug of home.relatedProjectSlugs) {
+    const project = readJson(`src/content/projects/${slug}.json`);
+    assert.equal(project.isActive, true);
+    assert.ok(project.shortDescription);
   }
   assert.match(source, /homeBinding\('heroPrimaryLabel', 'link', \{ hrefPath: 'heroPrimaryHref' \}\)/u);
   assert.match(source, /homeBinding\('heroSecondaryLabel', 'link', \{ hrefPath: 'heroSecondaryHref' \}\)/u);

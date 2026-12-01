@@ -18,7 +18,7 @@ test('project archive/detail shared copy is schema-owned and preserves the accep
   const expected = {
     archiveCardCtaLabel: 'Смотреть объект',
     detailDefaultEyebrow: 'Выполненный объект',
-    detailWorkTitle: 'Что было выполнено',
+    detailWorkTitle: 'Работы СМУ-1 на объекте',
     detailFactsEyebrow: 'Сведения об объекте',
     detailFactsTitle: 'Об объекте',
     detailGalleryEyebrow: 'Фотографии объекта',
@@ -26,7 +26,8 @@ test('project archive/detail shared copy is schema-owned and preserves the accep
     detailDirectionsEyebrow: 'Решения СМУ-1',
     detailDirectionsTitle: 'Для вашего объекта',
     detailContactTitle: 'Обсудим похожую задачу',
-    detailContactDescription: 'Кратко опишите объект и имеющиеся исходные материалы — обсудим задачу и подготовим расчёт.'
+    detailContactDescription: 'Пришлите чертёж или описание задачи. Укажите город, предполагаемые сроки и работы, которые хотите поручить СМУ-1.',
+    detailContactSecondaryLabel: 'Отправить ТЗ по почте'
   };
 
   for (const [fieldPath, value] of Object.entries(expected)) {
@@ -58,7 +59,8 @@ test('project archive/detail shared copy is schema-owned and preserves the accep
 
   assert.match(archiveRow, /projectUiBinding\('archiveCardCtaLabel', 'button-label'\)/u);
   assert.match(archiveRow, /settings\.projectUi\.archiveCardCtaLabel/u);
-  assert.doesNotMatch(detail, />Что было выполнено</u);
+  assert.ok(detail.includes('mailto:${settings.email}?subject='));
+  assert.doesNotMatch(detail, />Работы СМУ-1 на объекте</u);
   assert.doesNotMatch(detail, /title="Обсудим похожую задачу"/u);
   assert.doesNotMatch(archiveRow, />Смотреть объект</u);
 });

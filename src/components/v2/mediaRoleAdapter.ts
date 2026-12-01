@@ -1,6 +1,6 @@
 import type { CollectionEntry } from 'astro:content';
-import { getProjectImages, type ProjectImage, type ProjectImageSource } from '../../utils/projectImages';
-import { projectCategory, projectLocation } from '../../utils/projectContent';
+import { getProjectImages, type ProjectImage, type ProjectImageSource } from '../../utils/projectImages.ts';
+import { projectCategory, projectLocation } from '../../utils/projectContent.ts';
 
 export type V2MediaRole =
   | 'metalworks'
