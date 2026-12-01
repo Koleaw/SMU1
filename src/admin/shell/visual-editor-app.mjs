@@ -26,6 +26,7 @@ import {
 } from '../state/direction-presentation-editor.mjs';
 import { reorderEntityPages } from '../state/entity-reorder.mjs';
 import { createMediaScheduler } from '../../../tools/admin-api/media-scheduler.mjs';
+import { getV2ProjectPresentation } from '../../components/v2/mediaRoleAdapter.ts';
 import { projectPresentationForMedia } from '../media/media-selection.mjs';
 import { createOverlayRenderGuard } from './overlay-render-guard.mjs';
 import { homePosterControlLayout } from './home-poster-control.mjs';
@@ -1578,6 +1579,12 @@ export async function startVisualEditor() {
 
   function canvasMediaItems(record, binding, mediaValue) {
     const rawItems = Array.isArray(mediaValue) ? mediaValue : mediaValue ? [mediaValue] : [];
+    if (record.collection === 'projects' && binding.fieldPath === 'gallery') {
+      const project = getV2ProjectPresentation(record.history.snapshot().value);
+      const visibleMedia = binding.role === 'archive-cover' ? [project.archiveCoverMedia]
+        : binding.role === 'detail-hero' ? [project.detailHeroMedia] : project.publicGallery;
+      return visibleMedia.filter(Boolean).map((item) => canvasMediaItem(record, item));
+    }
     if (binding.renderer?.family === 'catalog-card' && binding.coverPath) {
       const content = record.history.snapshot().value;
       const coverFirst = [getAtPath(content, binding.coverPath), ...rawItems].flatMap((item) => {
@@ -1827,9 +1834,7 @@ export async function startVisualEditor() {
           })()
         };
       } else if (row.binding.tool === 'media' || row.binding.tool === 'gallery') {
-        const mediaValue = record.collection === 'projects' && row.binding.fieldPath === 'gallery'
-          ? content.presentation?.publicGallery || [] : value;
-        const items = canvasMediaItems(record, row.binding, mediaValue);
+        const items = canvasMediaItems(record, row.binding, value);
         value = {
           __smu1MediaProjection: true,
           items,
