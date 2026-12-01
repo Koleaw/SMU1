@@ -4427,7 +4427,8 @@ try {
   await introAudit('replay', hrefFor(routes.home) + '?intro=replay');
   for (const [id, route] of [['cold-root', routes.home], ['cold-deep-entry', routes.deep]]) {
     await clearOriginStorage();
-    await navigateHref(hrefFor(route), { complete: false, settleMs: 30 });
+    await navigateHref(hrefFor(route), { complete: false, settleMs: 0 });
+    await waitForCondition("Boolean(document.querySelector('h1')?.textContent.trim())", 4000, 5);
     const first = await evaluate(`(() => {
       const title = document.querySelector('h1');
       return { title: title?.textContent.trim(), opacity: title && getComputedStyle(title).opacity,
