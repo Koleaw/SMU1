@@ -4,34 +4,20 @@
     <script>
       const initV2HeroScroll = () => {
         if (document.documentElement.dataset.v2HeroScrollReady === 'true') return;
-        const heroes = Array.from(document.querySelectorAll<HTMLElement>('[data-v2-hero-scroll]'));
+        const heroes = Array.from(document.querySelectorAll<HTMLElement>('[data-v2-hero-scroll]'))
+          .filter((hero) => hero.querySelector('[data-v2-hero-scroll-copy], [data-v2-hero-scroll-media]'));
         if (heroes.length === 0) return;
         document.documentElement.dataset.v2HeroScrollReady = 'true';
 
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const desktopMotion = window.matchMedia('(min-width: 761px)');
+        const motion = window.matchMedia('(min-width: 761px) and (prefers-reduced-motion: no-preference)');
         let frame = 0;
-
-        const reset = () => {
-          heroes.forEach((hero) => {
-            hero.style.setProperty('--v2-hero-scroll-y', '0px');
-            hero.style.setProperty('--v2-hero-media-scroll-y', '0px');
-            hero.style.setProperty('--v2-hero-scroll-opacity', '1');
-          });
-        };
 
         const sync = () => {
           frame = 0;
-          if (reducedMotion.matches || !desktopMotion.matches) {
-            reset();
-            return;
-          }
-
           heroes.forEach((hero) => {
-            if (!hero.querySelector<HTMLElement>('[data-v2-hero-scroll-copy], [data-v2-hero-scroll-media]')) return;
-            const rect = hero.getBoundingClientRect();
-            const height = Math.max(rect.height, 1);
-            const progress = Math.min(1, Math.max(0, -rect.top / height));
+            const rect = motion.matches ? hero.getBoundingClientRect() : null;
+            const height = Math.max(1, rect?.height ?? 0);
+            const progress = rect ? Math.min(1, Math.max(0, -rect.top / height)) : 0;
             const copyTravel = Math.min(180, height * 0.2) * progress;
             const mediaTravel = Math.min(270, height * 0.3) * progress;
             // Let the next section cover the media while the copy clears the
@@ -44,14 +30,13 @@
         };
 
         const queue = () => {
-          if (frame) return;
+          if (frame || !motion.matches) return;
           frame = window.requestAnimationFrame(sync);
         };
 
         window.addEventListener('scroll', queue, { passive: true });
         window.addEventListener('resize', queue);
-        reducedMotion.addEventListener('change', queue);
-        desktopMotion.addEventListener('change', queue);
+        motion.addEventListener('change', sync);
         if ('ResizeObserver' in window) {
           const observer = new ResizeObserver(queue);
           heroes.forEach((hero) => observer.observe(hero));
