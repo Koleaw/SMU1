@@ -316,8 +316,6 @@ button { color: inherit; }
 .ve-inline-editor input { width: 100%; min-height: 38px; border: 1px solid #b7c8c0; border-radius: 6px; padding: 8px 10px; outline: 0; }
 .ve-inline-editor input:focus { border-color: var(--ve-green); box-shadow: 0 0 0 3px rgb(11 105 79 / .1); }
 .ve-inline-editor__hint { display: block; margin-top: 5px; color: #8a948f; font-size: 9px; text-align: right; }
-.ve-footer-settings { position: absolute; z-index: 5; right: 22px; bottom: 12px; min-height: 32px; padding: 0 12px; border: 1px solid #cfd9d4; border-radius: 999px; color: #4d5b55; background: rgb(255 255 255 / .92); box-shadow: 0 4px 13px rgb(24 45 37 / .1); font-size: 10px; font-weight: 750; cursor: pointer; }
-.ve-footer-settings:hover { border-color: #94aaa0; color: var(--ve-green); }
 .ve-app[data-fullscreen="true"] .ve-canvas { position: fixed; z-index: 35; inset: 0; grid-template-rows: 0 40px minmax(0, 1fr); }
 .ve-app[data-fullscreen="true"] .ve-breadcrumbs { visibility: hidden; }
 .ve-app[data-fullscreen="true"] .ve-canvas__scroller { padding-top: 16px; }

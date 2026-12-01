@@ -155,6 +155,7 @@ const adminBase = withBase('/admin/');
             <div class="ve-canvas__toolbar">
               <span id="veCanvasHint">Нажмите на текст, карточку или фотографию, чтобы изменить</span>
               <button id="veRefreshCanvas" class="ve-canvas-action" type="button">Обновить</button>
+              <button id="veFooterSettings" class="ve-canvas-action" type="button" aria-haspopup="dialog" aria-controls="veSettingsDrawer">Настройки этой страницы</button>
               <button id="veFullScreen" class="ve-canvas-action" type="button">На весь экран</button>
             </div>
             <div id="veCanvasScroller" class="ve-canvas__scroller">
@@ -167,7 +168,6 @@ const adminBase = withBase('/admin/');
                 </form>
               </div>
             </div>
-            <button id="veFooterSettings" class="ve-footer-settings" type="button" aria-haspopup="dialog" aria-controls="veSettingsDrawer">Настройки этой страницы</button>
           </main>
 
           <aside id="veInspector" class="ve-inspector" aria-label="Параметры выбранного элемента" hidden>
