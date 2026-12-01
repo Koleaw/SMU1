@@ -475,13 +475,9 @@ const globalHref = (fieldPath: string) => adminDisposition(Astro.url, {
     const syncHeaderState = () => {
       headerFrame = 0;
       const currentScrollY = Math.max(0, window.scrollY);
-      const stackedHeroScrolled = window.innerWidth <= 980
-        && Boolean(header.closest('[data-catalog-v2-root]'))
-        && currentScrollY > Math.max(64, header.offsetHeight);
       const solid = header.dataset.hv2HeaderMode === 'light'
         || currentScrollY > 4
         || !heroBoundary
-        || stackedHeroScrolled
         || heroBoundary.getBoundingClientRect().bottom <= header.offsetHeight;
       header.classList.toggle('is-scrolled', solid);
 

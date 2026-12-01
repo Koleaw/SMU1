@@ -59,17 +59,17 @@
         sync();
       };
 
-      initV2HeroScroll();
-      document.addEventListener('astro:page-load', initV2HeroScroll);
-
       import { initializeV2EntranceController } from '../../../scripts/v2EntranceController';
       import { initializeV2MotionController } from '../../../scripts/v2MotionController';
       import { initializeV2PageTransitionController } from '../../../scripts/v2PageTransitionController';
 
-      initializeV2PageTransitionController();
-      initializeV2EntranceController();
-      initializeV2MotionController();
-      document.addEventListener('astro:page-load', initializeV2PageTransitionController);
-      document.addEventListener('astro:page-load', initializeV2EntranceController);
-      document.addEventListener('astro:page-load', initializeV2MotionController);
+      const initializePublicMotion = () => {
+        initV2HeroScroll();
+        initializeV2PageTransitionController();
+        initializeV2EntranceController();
+        initializeV2MotionController();
+      };
+
+      initializePublicMotion();
+      document.addEventListener('astro:page-load', initializePublicMotion);
     </script>

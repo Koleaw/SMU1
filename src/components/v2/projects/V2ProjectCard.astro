@@ -72,8 +72,10 @@ const projectUiBinding = (fieldPath: string, tool = 'short-text') => adminBindin
         <V2ResponsiveImage
           src={media.src}
           alt={media.alt}
-          role="project"
-          sizes={onHome ? "(max-width: 760px) 28vw, 14vw" : "(max-width: 760px) calc(100vw - 32px), 42vw"}
+          role={onHome ? 'gallery' : 'project'}
+          sizes={onHome
+            ? 'auto, (max-width: 760px) calc(28vw - 8px), (max-width: 860px) calc(32vw - 20px), (min-width: 2200px) 330px, (min-width: 1600px) 253px, min(calc(16vw - 13px), 215px)'
+            : '(max-width: 760px) calc(100vw - 32px), 42vw'}
           loading={eager ? 'eager' : 'lazy'}
           fetchpriority={eager ? 'high' : 'auto'}
           decoding="async"
