@@ -102,106 +102,41 @@ const setDiagnosticState = (
   document.documentElement.dataset.v2MotionState = state;
 };
 
-const waitForCriticalImage = (image: HTMLImageElement): Promise<void> => new Promise((resolve, reject) => {
-  let settled = false;
-
-  const cleanup = () => {
-    image.removeEventListener('load', onLoad);
-    image.removeEventListener('error', onError);
+const waitForResourceLoad = (resource: HTMLElement, kind: CriticalFailure) => new Promise<void>((resolve, reject) => {
+  const finish = (event: Event) => {
+    resource.removeEventListener('load', finish);
+    resource.removeEventListener('error', finish);
+    if (event.type === 'load') resolve();
+    else reject(new CriticalResourceError(kind, event));
   };
-
-  const finish = async () => {
-    if (settled) return;
-    if (image.naturalWidth <= 0) {
-      settled = true;
-      cleanup();
-      reject(new CriticalResourceError('image-error'));
-      return;
-    }
-
-    try {
-      if (typeof image.decode === 'function') await image.decode();
-    } catch (error) {
-      // A loaded image can reject decode() transiently while still being fully
-      // usable. Only naturalWidth=0 or an actual error event is a broken image.
-      if (image.naturalWidth <= 0) {
-        settled = true;
-        cleanup();
-        reject(new CriticalResourceError('image-error', error));
-        return;
-      }
-    }
-
-    if (settled) return;
-    settled = true;
-    cleanup();
-    resolve();
-  };
-
-  const onLoad = () => { void finish(); };
-  const onError = (event: Event) => {
-    if (settled) return;
-    settled = true;
-    cleanup();
-    reject(new CriticalResourceError('image-error', event));
-  };
-
-  image.addEventListener('load', onLoad, { once: true });
-  image.addEventListener('error', onError, { once: true });
-  if (image.complete) queueMicrotask(() => { void finish(); });
+  resource.addEventListener('load', finish);
+  resource.addEventListener('error', finish);
 });
 
-const waitForFontStylesheet = () => new Promise<void>((resolve, reject) => {
-  const stylesheet = document.querySelector<HTMLLinkElement>('[data-v2-font-stylesheet]');
-  if (!stylesheet) {
-    reject(new CriticalResourceError('font-error'));
-    return;
+const waitForCriticalImage = async (image: HTMLImageElement) => {
+  if (!image.complete) await waitForResourceLoad(image, 'image-error');
+  if (image.naturalWidth <= 0) throw new CriticalResourceError('image-error');
+  try {
+    await image.decode?.();
+  } catch (error) {
+    // A loaded image remains usable if the browser transiently rejects decode().
+    if (image.naturalWidth <= 0) throw new CriticalResourceError('image-error', error);
   }
-
-  if (stylesheet.dataset.v2FontState === 'error') {
-    reject(new CriticalResourceError('font-error'));
-    return;
-  }
-  if (stylesheet.dataset.v2FontState === 'loaded' || stylesheet.sheet) {
-    resolve();
-    return;
-  }
-
-  const cleanup = () => {
-    stylesheet.removeEventListener('load', onLoad);
-    stylesheet.removeEventListener('error', onError);
-  };
-  const onLoad = () => {
-    cleanup();
-    resolve();
-  };
-  const onError = (event: Event) => {
-    cleanup();
-    reject(new CriticalResourceError('font-error', event));
-  };
-  stylesheet.addEventListener('load', onLoad, { once: true });
-  stylesheet.addEventListener('error', onError, { once: true });
-});
+};
 
 const waitForCriticalFonts = async () => {
-  if (!('fonts' in document) || typeof document.fonts?.load !== 'function') {
+  const stylesheet = document.querySelector<HTMLLinkElement>('[data-v2-font-stylesheet]');
+  if (!stylesheet || stylesheet.dataset.v2FontState === 'error' || !document.fonts?.load) {
     throw new CriticalResourceError('font-error');
   }
-  try {
-    await waitForFontStylesheet();
-    // These are the weights actually visible in Header and Hero copy/actions.
-    const faces = await Promise.all([
-      document.fonts.load('400 1em Manrope', 'СМУ Изделия конструкции'),
-      document.fonts.load('600 1em Manrope', 'СМУ Изделия конструкции'),
-      document.fonts.load('700 1em Manrope', 'СМУ Изделия конструкции')
-    ]);
-    if (faces.some((weightFaces) => weightFaces.length === 0)) {
-      throw new CriticalResourceError('font-error');
-    }
-  } catch (error) {
-    if (error instanceof CriticalResourceError) throw error;
-    throw new CriticalResourceError('font-error', error);
+  if (!stylesheet.sheet && stylesheet.dataset.v2FontState !== 'loaded') {
+    await waitForResourceLoad(stylesheet, 'font-error');
   }
+  // Request the same weights and Cyrillic glyphs used by the header and hero.
+  const faces = await Promise.all([400, 600, 700].map((weight) =>
+    document.fonts.load(`${weight} 1em Manrope`, 'СМУ Изделия конструкции')
+  ));
+  if (faces.some((result) => result.length === 0)) throw new CriticalResourceError('font-error');
 };
 
 const resolveBootstrapMode = (): EntryState => {
