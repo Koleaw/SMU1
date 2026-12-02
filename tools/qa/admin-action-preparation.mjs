@@ -137,7 +137,7 @@ export function adminActionProbeExpression(action, { scroll = false, interaction
     if (element.hidden || element.disabled || element.getAttribute('aria-disabled') === 'true' || element.closest('[hidden]')
       || style.display === 'none' || style.visibility === 'hidden' || rect.width < 1 || rect.height < 1) return { found:true, executable:false, reason:'hidden' };
     if (['x','y','width','height'].some(key => Math.abs(rect[key] - before[key]) > 0.25)) return { found:true, executable:false, reason:'moving' };
-    const hit = (${visibleClickPoint.toString()})(element);
+    const hit = (${visibleClickPoint.toString()})(element, { nestedControls: action.containerId === 'veOverlay' });
     if (!hit.ready) return { found:true, executable:false, reason:hit.reason, hit:hit.hit || '', rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height} };
     const frameRect = frame?.getBoundingClientRect() || {left:0,top:0};
     const point = {x:frameRect.left+hit.x,y:frameRect.top+hit.y};

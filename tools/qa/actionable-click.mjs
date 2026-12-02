@@ -2,7 +2,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Self-contained so CDP callers can use the same hit test while selecting a
 // target. Bounding boxes alone do not account for clipped scrolling ancestors.
-export function visibleClickPoint(element) {
+export function visibleClickPoint(element, { nestedControls = false } = {}) {
   const doc = element.ownerDocument, win = doc.defaultView;
   const rect = element.getBoundingClientRect();
   let left = Math.max(0, rect.left), right = Math.min(win.innerWidth, rect.right);
@@ -32,8 +32,29 @@ export function visibleClickPoint(element) {
   for (const x of [left+insetX, (left+right)/2, right-insetX]) {
     for (const y of [top+insetY, (top+bottom)/2, bottom-insetY]) points.push([x,y]);
   }
+  // A point on a shared edge can land on the adjacent text control after
+  // native pointer coordinates are rounded. Prefer an integer point with
+  // a small patch of the requested control exposed around it.
+  if (nestedControls) {
+    const margin = Math.min(4, Math.floor((right - left) / 4), Math.floor((bottom - top) / 4));
+    const owns = (x, y) => {
+      if (x < left || x >= right || y < top || y >= bottom) return false;
+      const target = doc.elementFromPoint(x, y);
+      return target === element || element.contains(target);
+    };
+    for (const [dx, dy] of [[0, 0], [0, -6], [0, 6], [-6, 0], [6, 0]]) {
+      for (const [cx, cy] of points) {
+        const x = Math.round(cx + dx), y = Math.round(cy + dy);
+        if (owns(x, y) && [-margin, 0, margin].every(ox => [-margin, 0, margin].every(oy => owns(x + ox, y + oy)))) {
+          return { ready: true, x, y };
+        }
+      }
+    }
+  }
   let hit = null, toast = null;
-  for (const [x, y] of points) {
+  for (const [cx, cy] of points) {
+    const x = nestedControls ? Math.round(cx) : cx, y = nestedControls ? Math.round(cy) : cy;
+    if (x < left || x >= right || y < top || y >= bottom) continue;
     hit = doc.elementFromPoint(x, y);
     if (hit === element || element.contains(hit)) return { ready: true, x, y };
     toast ||= hit?.closest('#veToastRegion .ve-toast');

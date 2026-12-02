@@ -121,3 +121,22 @@ test('fixed iframe control outside the horizontal canvas reveals only the outer 
   assert.equal(revealAdminCanvasControl(documentValue,{getBoundingClientRect:()=>({left:400,right:444})}),false);
   assert.equal(moves.length,1,'already revealed controls do not move the canvas again');
 });
+
+test('canvas hit tests choose exposed card padding away from a nested caption edge', () => {
+  const caption = { closest: () => null, getAttribute: () => null };
+  const doc = { defaultView: { innerWidth: 180, innerHeight: 100 } };
+  const card = {
+    ownerDocument: doc, parentElement: null, contains: element => element === card,
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 180, bottom: 51.8 })
+  };
+  doc.elementFromPoint = (_x, y) => y < 26 ? card : caption;
+  const boundary = visibleClickPoint(card);
+  assert.equal(doc.elementFromPoint(boundary.x, boundary.y), card);
+  assert.equal(doc.elementFromPoint(Math.round(boundary.x), Math.round(boundary.y)), caption);
+  const interior = visibleClickPoint(card, { nestedControls: true });
+  assert.equal(interior.ready, true);
+  assert.equal(Number.isInteger(interior.x) && Number.isInteger(interior.y), true);
+  for (const dy of [-4, 0, 4]) assert.equal(doc.elementFromPoint(interior.x, interior.y + dy), card);
+  doc.elementFromPoint = () => caption;
+  assert.equal(visibleClickPoint(card, { nestedControls: true }).ready, false);
+});
