@@ -2402,7 +2402,7 @@ const server = http.createServer(async (req, res) => {
     const matchList = pathname.match(/^\/api\/admin\/content\/([a-z0-9-]+)$/i);
     if (matchList && req.method === 'GET') {
       const [, collection] = matchList;
-      const entries = await contentTransactions.withStableRead(() => listCollectionEntries(collection));
+      const entries = await contentTransactions.readCollectionList(collection, listCollectionEntries);
       sendJson(res, 200, { entries });
       return;
     }

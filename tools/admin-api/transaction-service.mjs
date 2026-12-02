@@ -1270,14 +1270,44 @@ export function createContentTransactionService({
     }, restorePlan.mutations);
   }
 
-  // Opening a category requests its visible records together. Give overlapping
-  // readers one stable disk snapshot, then discard it before the next read.
-  let pendingRead;
-  function readCurrentCorpus() {
-    if (!pendingRead) {
-      pendingRead = engine.withStableRead(() => loadCorpus()).finally(() => { pendingRead = null; });
+  // A bootstrap requests separate collections and details at once. Collect just
+  // those reads while acquiring the lease. A later batch waits for its release.
+  const activeReads = new Map();
+  const corpusKey = Symbol('corpus');
+  let nextBatch = null;
+  let previousBatch = Promise.resolve();
+
+  function readCatalogPart(key, read) {
+    if (activeReads.has(key)) return activeReads.get(key);
+    if (!nextBatch) {
+      const readers = [];
+      const results = previousBatch.then(() => engine.withStableRead(() => {
+        nextBatch = null;
+        return Promise.allSettled(readers.map(async (reader) => reader()));
+      }));
+      nextBatch = { readers, results };
+      // A failure to acquire the lease must not leave new reads in a dead batch.
+      previousBatch = results.then(() => {}, () => {
+        if (nextBatch?.results === results) nextBatch = null;
+      });
     }
-    return pendingRead;
+    const { readers, results } = nextBatch;
+    const index = readers.push(read) - 1;
+    const value = results.then((entries) => {
+      const entry = entries[index];
+      if (entry.status === 'rejected') throw entry.reason;
+      return entry.value;
+    }).finally(() => activeReads.delete(key));
+    activeReads.set(key, value);
+    return value;
+  }
+
+  function readCurrentCorpus() {
+    return readCatalogPart(corpusKey, () => loadCorpus());
+  }
+
+  function readCollectionList(collection, readEntries) {
+    return readCatalogPart(collection, () => readEntries(collection));
   }
 
   async function readRecord(request = {}) {
@@ -1328,6 +1358,7 @@ export function createContentTransactionService({
     listHistory,
     previewRestore,
     readRecord,
+    readCollectionList,
     withRecordStableRead,
     readSingleton,
     withStableRead

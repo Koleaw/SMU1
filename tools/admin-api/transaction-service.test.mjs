@@ -165,6 +165,31 @@ test('overlapping category reads share one stable snapshot and the next read see
   assert.equal(separate.revision, first.revision);
 });
 
+test('editor bootstrap reads only requested collections under one lease and recovers after a failed list', async (t) => {
+  const { service } = await fixture(t);
+  const loaded = [];
+  const read = async (collection) => {
+    loaded.push(collection);
+    if (collection === 'jobs') throw new SyntaxError('invalid jobs JSON');
+    return [collection];
+  };
+  const key = { collection: 'products', slug: 'besedka-kofe' };
+  const [detail, products, sameProducts, settings, broken] = await Promise.allSettled([
+    service.readRecord(key),
+    service.readCollectionList('products', read),
+    service.readCollectionList('products', read),
+    service.readCollectionList('site-settings', read),
+    service.readCollectionList('jobs', read)
+  ]);
+  assert.equal(detail.value.slug, key.slug);
+  assert.deepEqual(products.value, ['products']);
+  assert.deepEqual(sameProducts.value, products.value);
+  assert.deepEqual(settings.value, ['site-settings']);
+  assert.match(broken.reason.message, /invalid jobs JSON/);
+  assert.deepEqual(loaded.sort(), ['jobs', 'products', 'site-settings']);
+  assert.deepEqual(await service.readCollectionList('jobs', async () => ['restored']), ['restored']);
+});
+
 test('record snapshot callback stays inside the shared repository lease', async (t) => {
   const { service } = await fixture(t);
   const result = await service.withRecordStableRead(
