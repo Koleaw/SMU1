@@ -34,22 +34,9 @@ const sectionBinding = (fieldPath: string, tool = 'short-text', options: Record<
 });
 const media = categoryGalleryImages(category);
 const showGallery = media.length > 0;
-const heroDescription = publicCatalogCopy(category.heroDescription);
-const shortDescription = publicCatalogCopy(category.shortDescription);
-const categoryDescription = heroDescription || shortDescription;
-const categoryDescriptionBinding = heroDescription
-  ? categoryBinding('heroDescription', 'long-text', { role: 'sparse-description' })
-  : categoryBinding('shortDescription', 'long-text', { role: 'sparse-description', projection: { kind: 'fallback', fallback: 'heroDescription' } });
-const contactDescription = categoryDescription
-  || catalogCopy.sparse.contactDefaultDescription;
-const contactDescriptionBinding = categoryDescription
-  ? heroDescription
-    ? categoryBinding('heroDescription', 'long-text', { role: 'sparse-contact-description' })
-    : categoryBinding('shortDescription', 'long-text', { role: 'sparse-contact-description', projection: { kind: 'fallback', fallback: 'heroDescription' } })
-  : globalBinding('sparse.contactDefaultDescription', 'long-text', {
-      role: 'sparse-contact-description',
-      projection: { kind: 'fallback', fallback: `product-categories.${category.slug}.heroDescription || shortDescription` }
-    });
+const galleryIntro = publicCatalogCopy(category.galleryIntro);
+const contactDescription = catalogCopy.sparse.contactDefaultDescription;
+const contactDescriptionBinding = globalBinding('sparse.contactDefaultDescription', 'long-text', { role: 'sparse-contact-description' });
 const materials = catalogCopy.sparse.materials
   .map((item, sourceIndex) => ({ ...item, sourceIndex }))
   .filter((item) => item.isActive !== false)
@@ -67,7 +54,7 @@ const materials = catalogCopy.sparse.materials
         <div>
           <h2 id="v2-sparse-examples-title" {...globalBinding('sparse.galleryTitle', 'heading')}>{catalogCopy.sparse.galleryTitle}</h2>
         </div>
-        {categoryDescription && <p {...categoryDescriptionBinding}>{categoryDescription}</p>}
+        {galleryIntro && <p {...categoryBinding('galleryIntro', 'long-text')}>{galleryIntro}</p>}
       </header>
       <div class="v2-category-examples__gallery" data-v2-reveal>
         <V2ProductGallery
@@ -97,7 +84,6 @@ const materials = catalogCopy.sparse.materials
         <p class="hv2-eyebrow" {...globalBinding('sparse.eyebrow')}>{catalogCopy.sparse.eyebrow}</p>
         <h2 id="v2-sparse-title" {...globalBinding('sparse.title', 'heading')}>{catalogCopy.sparse.title}</h2>
       </div>
-      {!showGallery && categoryDescription && <p {...categoryDescriptionBinding}>{categoryDescription}</p>}
     </header>
 
     <div class="hv2-grid v2-sparse-state__grid">

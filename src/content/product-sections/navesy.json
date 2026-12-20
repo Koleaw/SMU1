@@ -4,26 +4,26 @@
   "shortDescription": "Для входных групп, зон ожидания, велопарковок и хозяйственных площадок.",
   "homeOrder": 3,
   "homeImage": "/uploads/chatgpt-image-23-2026-11-43-06-1779555009138.png",
-  "heroKicker": "Навесы и козырьки",
-  "heroTitle": "Навесы и козырьки под объект",
-  "heroDescription": "Проектируем и изготавливаем навесы и козырьки для входных групп, зон ожидания, велопарковок, контейнерных площадок, хозяйственных зон и общественных пространств под размеры и условия объекта.",
+  "heroKicker": "Проектирование и изготовление",
+  "heroTitle": "Навесы и козырьки",
+  "heroDescription": "Изготавливаем и монтируем навесы для входов, парковок и площадок. Учитываем размеры участка, основание и способ крепления.",
   "order": 3,
   "showOnHome": true,
   "isActive": true,
   "mode": "custom-direction",
   "image": "/uploads/2026-03-08-221112-1777541397642.png",
   "placeholderLabel": "Рендеры навесов будут добавлены позже",
-  "seoTitle": "Навесы под заказ для объектов и благоустройства",
+  "seoTitle": "Навесы и козырьки на заказ в Кургане — СМУ-1",
   "seoDescription": "Навесы для входных групп, зон ожидания, велопарковок, контейнерных площадок и общественных пространств под размеры объекта.",
-  "contactTitle": "Обсудим навес или козырёк для вашего объекта",
-  "contactDescription": "Опишите задачу и приложите имеющиеся исходные материалы — обсудим решение и подготовим расчёт.",
-  "contactTelegramLabel": "Получить расчёт",
+  "contactTitle": "Рассчитаем стоимость навеса",
+  "contactDescription": "Укажите адрес и назначение площадки. Если есть чертёж или техзадание, приложите к письму.",
+  "contactTelegramLabel": "@smu1build · Написать в Telegram",
   "contactEmailLabel": "Email",
   "contactPhoneLabel": "Обсудить задачу",
   "directionPresentation": {
     "hero": {
       "primaryLabel": "Получить расчёт",
-      "secondaryLabel": "Обсудить задачу",
+      "secondaryLabel": "Что нужно для расчёта",
       "imageAlt": "Навесы и козырьки"
     },
     "sectionNav": {
@@ -37,18 +37,23 @@
       ]
     },
     "gallery": {
-      "eyebrow": "Визуальные примеры",
-      "title": "Примеры навесов и козырьков",
-      "description": "Посмотрите, как навесы организуют вход, место отдыха и защищённую площадку.",
+      "eyebrow": "Визуализации",
+      "title": "Навесы на площадке",
+      "description": "Посмотрите, как меняется пространство под навесом в зависимости от длины кровли и расположения опор.",
       "galleryTitle": "Навесы и козырьки — примеры",
       "caption": "Выберите ракурс или откройте изображение на весь экран, чтобы рассмотреть конструкцию."
     },
-    "types": { "eyebrow": "Конструкции под задачу", "title": "Какие навесы и козырьки делаем" },
-    "scope": { "eyebrow": "Контекст объекта" },
+    "types": {
+      "eyebrow": "Назначение",
+      "title": "Типы навесов"
+    },
+    "scope": {
+      "eyebrow": "Место установки"
+    },
     "brief": {
-      "eyebrow": "Для первого обсуждения",
-      "title": "Что можно прислать",
-      "description": "Для первоначального обсуждения отправьте те исходные материалы, которые уже есть.",
+      "eyebrow": "Расчёт стоимости",
+      "title": "Что прислать",
+      "description": "Для начала достаточно размеров и фотографии места установки.",
       "items": [
         { "id": "photo", "label": "Фотография", "order": 10, "isActive": true },
         { "id": "dimensions", "label": "Размеры", "order": 20, "isActive": true },
@@ -57,12 +62,34 @@
       ]
     },
     "related": {
-      "eyebrow": "Дальше по задаче",
-      "title": "Связанные направления",
+      "eyebrow": "Благоустройство",
+      "title": "Изделия и работы для участка",
       "items": [
-        { "id": "catalog-navesy", "targetCollection": "product-categories", "targetSlug": "navesy", "eyebrow": "Каталог изделий", "title": "Навесы в каталоге", "order": 10, "isActive": true },
-        { "id": "fences", "targetCollection": "product-sections", "targetSlug": "ograzhdeniya-i-zabory", "eyebrow": "Конструкции для территории", "order": 20, "isActive": true },
-        { "id": "landscaping", "targetCollection": "services", "targetSlug": "blagoustroystvo-territoriy", "eyebrow": "Комплексная задача", "order": 30, "isActive": true }
+        {
+          "id": "catalog-navesy",
+          "targetCollection": "product-categories",
+          "targetSlug": "navesy",
+          "eyebrow": "Каталог изделий",
+          "title": "Навесы в каталоге",
+          "order": 10,
+          "isActive": true
+        },
+        {
+          "id": "fences",
+          "targetCollection": "product-sections",
+          "targetSlug": "ograzhdeniya-i-zabory",
+          "eyebrow": "Конструкции для территории",
+          "order": 20,
+          "isActive": true
+        },
+        {
+          "id": "landscaping",
+          "targetCollection": "services",
+          "targetSlug": "blagoustroystvo-territoriy",
+          "eyebrow": "Работы на территории",
+          "order": 30,
+          "isActive": true
+        }
       ]
     },
     "contactEyebrow": "Обсудить проект",
@@ -87,7 +114,7 @@
         {
           "id": "canopy-bicycle-parking",
           "title": "Навесы для велопарковок",
-          "text": "Крытые решения для велосипедов у ЖК, офисов, школ и предприятий.",
+          "text": "Для велосипедов у жилых домов, офисов, школ и предприятий.",
           "order": 20,
           "isActive": true
         },
@@ -129,7 +156,7 @@
         {
           "id": "canopy-pavilions",
           "title": "Павильоны и укрытия",
-          "text": "Индивидуальные конструкции под задачу объекта.",
+          "text": "Изготавливаем по размерам площадки.",
           "order": 80,
           "isActive": true
         }
@@ -219,7 +246,6 @@
       ]
     }
   ],
-  "contactTelegramLabel": "@smu1build · Написать в Telegram",
   "imageView": {
     "fit": "cover",
     "positionX": 54.08586040747626,

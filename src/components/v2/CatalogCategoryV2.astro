@@ -77,14 +77,8 @@ const fenceDirectionEnabled = productFinalEnabled && section.slug === 'ograzhden
 const heroDescription = publicCatalogCopy(category.heroDescription);
 const heroSupportingText = publicCatalogCopy(category.shortDescription);
 const supportingText = heroSupportingText !== heroDescription ? heroSupportingText : '';
-const galleryIntro = publicCatalogCopy(category.galleryIntro)
-  || heroSupportingText
-  || heroDescription;
-const galleryIntroBinding = publicCatalogCopy(category.galleryIntro)
-  ? categoryBinding('galleryIntro', 'long-text')
-  : heroSupportingText
-    ? categoryBinding('shortDescription', 'long-text', { projection: { kind: 'fallback', fallback: 'galleryIntro' } })
-    : categoryBinding('heroDescription', 'long-text', { projection: { kind: 'fallback', fallback: 'galleryIntro || shortDescription' } });
+const galleryIntro = publicCatalogCopy(category.galleryIntro);
+const galleryIntroBinding = categoryBinding('galleryIntro', 'long-text');
 /* Fence directions use their imageView as presentation metadata. Other
  * accepted category routes retain the existing isolated-cover contract. */
 const mediaPresentation = fenceDirectionEnabled
@@ -102,16 +96,8 @@ const displayProducts = products.map((product) => ({
   leadText: publicCatalogCopy(product.leadText),
   shortDescription: publicCatalogCopy(product.shortDescription)
 }));
-const contactDescription = heroDescription
-  || heroSupportingText
-  || catalogCopy.category.contactDefaultDescription;
-const contactDescriptionBinding = heroDescription
-  ? categoryBinding('heroDescription', 'long-text', { projection: { kind: 'shared-occurrence', target: 'contact description' } })
-  : heroSupportingText
-    ? categoryBinding('shortDescription', 'long-text', { projection: { kind: 'fallback', fallback: 'heroDescription' } })
-    : globalBinding('category.contactDefaultDescription', 'long-text', {
-        projection: { kind: 'fallback', fallback: `product-categories.${category.slug}.heroDescription || shortDescription` }
-      });
+const contactDescription = catalogCopy.category.contactDefaultDescription;
+const contactDescriptionBinding = globalBinding('category.contactDefaultDescription', 'long-text');
 const productNoun = products.length % 10 === 1 && products.length % 100 !== 11
   ? catalogCopy.category.productCountOne
   : [2, 3, 4].includes(products.length % 10) && ![12, 13, 14].includes(products.length % 100)
