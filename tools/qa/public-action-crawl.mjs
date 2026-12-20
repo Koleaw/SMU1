@@ -989,6 +989,8 @@ const mapStateExpression = `(() => {
   return {
     present: Boolean(root),
     state: root?.getAttribute('data-v2-map-state') || '',
+    top: root?.getBoundingClientRect().top,
+    viewportHeight: window.innerHeight,
     iframeCount: root?.querySelectorAll('iframe').length || 0,
     placeholderVisible: Boolean(placeholder && !placeholder.hasAttribute('hidden')),
     activateEnabled: Boolean(activate && !activate.disabled),
@@ -1004,9 +1006,11 @@ const exerciseContactsMapLifecycle = () => executeLifecycleSemantic({
   route: '/kontakty/',
   run: async () => {
     const contactsUrl = `${origin}${withBase('/kontakty/')}`;
-    // On a wide short contact page the map can already be near the viewport.
-    // Use the phone layout to establish the offscreen deferred state first.
-    await browser.setViewport(REQUIRED_VIEWPORTS.find((viewport) => viewport.mobile));
+    // The full 390x844 surface is exercised in the route crawl. Its map now
+    // starts at y=995, inside the 200px preload margin. Use a short phone for
+    // this extra lifecycle probe and prove both sides of the actual boundary.
+    const phone = REQUIRED_VIEWPORTS.find((viewport) => viewport.mobile);
+    await browser.setViewport({ ...phone, width: 360, height: 720 });
     await browser.emulateMedia({ reducedMotion: true });
     await browser.send('Network.setBlockedURLs', { urls: [...DEFAULT_BLOCKED_PUBLIC_URLS, '*api-maps.yandex.ru*'] });
     try {
@@ -1027,11 +1031,13 @@ const exerciseContactsMapLifecycle = () => executeLifecycleSemantic({
       const failOpen = terminal.state === 'error' && terminal.iframeCount === 0 && terminal.placeholderVisible
         && terminal.activateEnabled && terminal.activateVisible && Boolean(terminal.statusText) && terminal.focusTarget === 'other';
       const issues = [];
+      if (!(before.top > before.viewportHeight + 200 && terminal.top < terminal.viewportHeight)) issues.push('map-proximity-not-crossed');
       if (before.iframeCount !== 0 || !before.placeholderVisible || before.activateVisible) issues.push('not-deferred-before-proximity');
       if (!ready && !failOpen) issues.push('missing-ready-or-fail-open-terminal');
       return { evidence, issues };
     } finally {
       await browser.send('Network.setBlockedURLs', { urls: [...DEFAULT_BLOCKED_PUBLIC_URLS] }).catch(() => {});
+      await browser.setViewport(phone);
     }
   }
 });
