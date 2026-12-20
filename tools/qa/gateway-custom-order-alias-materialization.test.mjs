@@ -9,7 +9,7 @@ import { formatFocalPosition, parseFocalPosition } from '../../src/admin/editors
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
 const json = (relativePath) => JSON.parse(read(relativePath));
-const expectedProjects = [
+const companySequence = [
   'blagoustroystvo-naberezhnoy-reki-tobol',
   'remont-skvera-na-ulitse-gogolya',
   'kompleks-rabot-na-proizvodstvennoy-territorii',
@@ -23,8 +23,18 @@ test('Home and Company gateways use an explicit ordered project relation with ex
   const homeRenderer = read('src/components/v2/home-final/HomeFinal.astro');
   const companyRenderer = read('src/components/v2/practical/V2CompanyPage.astro');
 
-  assert.deepEqual(home.gatewayProjectSlugs, expectedProjects);
-  assert.deepEqual(company.gatewayProjectSlugs, expectedProjects);
+  assert.deepEqual(home.relatedProjectSlugs, [
+    'kompleks-rabot-na-proizvodstvennoy-territorii',
+    'blagoustroystvo-naberezhnoy-reki-tobol'
+  ]);
+  assert.deepEqual(home.gatewayProjectSlugs, [
+    'gorodskie-kacheli-dlya-obshchestvennyh-territoriy',
+    'kompleks-rabot-na-proizvodstvennoy-territorii',
+    'remont-skvera-na-ulitse-gogolya',
+    'blagoustroystvo-naberezhnoy-reki-tobol'
+  ]);
+  assert.ok(!home.relatedProjectSlugs.includes(home.gatewayProjectSlugs[0]));
+  assert.deepEqual(company.gatewayProjectSlugs, companySequence);
   assert.match(gateway, /const presentations = projectSlugs\.map/u);
   assert.match(gateway, /fieldPath: 'presentation\.archiveCoverMedia'/u);
   assert.match(gateway, /fieldPath: `presentation\.publicGallery\[\$\{index\}\]`/u);
