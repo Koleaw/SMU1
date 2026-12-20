@@ -53,6 +53,13 @@ test('route evidence contract rejects by-analogy coverage and accepts concrete p
     }))
   };
   assert.equal(validateRoutePassportEvidence(report, { requireEditorCoverage: true, authoritativeRoutes: [route] }).ok, true);
+  const unexpectedWidget = structuredClone(report);
+  unexpectedWidget.evidence.browserSafety.isolatedDocuments = [{
+    method: 'GET', url: 'https://yandex.ru/static-mon/event', resourceType: 'Script',
+    parentUrl: 'http://127.0.0.1:8080/kontakty/', blockConfirmed: true, frameId: 'child', parentFrameId: 'main'
+  }];
+  assert.ok(validateRoutePassportEvidence(unexpectedWidget, { authoritativeRoutes: [route] }).issues
+    .includes('route-passport:invalid-isolated-widget-document'));
   const previewCanonical = structuredClone(report);
   previewCanonical.routeResults[0].canonical = 'https://example.test/SMU1/';
   assert.match(validateRoutePassportEvidence(previewCanonical, { authoritativeRoutes: [route] }).issues.join('\n'), /preview-canonical/u);

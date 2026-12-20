@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { CdpBrowser, createDistServer } from './cdp-browser.mjs';
+import { observeContactWidgetDocuments } from './contact-widget-isolation.mjs';
 import { sourceWorkingTreeDirty } from './git-evidence.mjs';
 import { waitForRenderedTool } from './rendered-tool-ready.mjs';
 import {
@@ -182,7 +183,18 @@ const mediaComparisonOptions = {
     ...(options.editorOrigin ? [{ origin: options.editorOrigin, basePath: '/' }] : [])
   ]
 };
-const browser = await new CdpBrowser({ headful: options.headful }).start();
+// Compare the local renderers under the same conditions. The widget can send
+// its own telemetry on load, which our read-only browser must block. Use the
+// public action crawler's boundary for the two identified child documents.
+// The constructor, placeholder, links and first-party errors remain observable.
+const browser = await new CdpBrowser({
+  headful: options.headful,
+  isolateDocuments(session) {
+    const live = observeContactWidgetDocuments(session, origin + withBase('/kontakty/'));
+    const canvas = options.editorOrigin && observeContactWidgetDocuments(session, options.editorOrigin + '/kontakty/');
+    return request => live(request) || (canvas && canvas(request));
+  }
+}).start();
 const current = { route: '', viewport: '', mode: 'public' };
 const events = [];
 const documentResponses = [];

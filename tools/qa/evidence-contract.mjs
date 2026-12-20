@@ -129,6 +129,9 @@ export function validateRoutePassportEvidence(report, options = {}) {
   if (!report?.evidence?.distFreshness?.fresh) issues.push('route-passport:stale-dist');
   if (!report?.evidence?.distFingerprintSHA256) issues.push('route-passport:dist-fingerprint');
   if (report?.evidence?.browserSafety?.mode !== 'public-read-only') issues.push('route-passport:browser-safety');
+  if ((report?.evidence?.browserSafety?.isolatedDocuments || []).some(entry => !validIsolatedContactWidget(entry))) {
+    issues.push('route-passport:invalid-isolated-widget-document');
+  }
   if (evidenceBasePath === null) issues.push('route-passport:base-path');
   issues.push(...artifactEvidenceIssues(report, 'route-passport'));
   const manifest = validateManifest(report, 'route-passport', authoritativeRoutes);
