@@ -157,6 +157,10 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
     <meta name="twitter:description" content={pageDescription} />
     {ogImageUrl && <meta name="twitter:image" content={ogImageUrl} />}
     <meta name="theme-color" content="#101720" data-home-v2-theme-color />
+    {/* A module is deferred until the document is parsed. Queue the entrance
+        controller before unrelated galleries, maps and other page modules
+        so they cannot hold the first paint behind the fail-open watchdog. */}
+    {isToolPage ? <ToolPublicMotionRuntime /> : <FullPublicMotionRuntime />}
     {isPublicV2Motion && (
       <script
         type="application/json"
@@ -531,7 +535,6 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
       <slot />
     )}
     {isProduction && !isEditorCanvas && <CookieBanner />}
-    {isToolPage ? <ToolPublicMotionRuntime /> : <FullPublicMotionRuntime />}
     {isEditorCanvas && (
       <script
         is:inline

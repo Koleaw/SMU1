@@ -746,7 +746,16 @@ const initializeTransitionRoot = (root: HTMLElement) => {
     }, NAVIGATION_WATCHDOG);
   };
 
+  // Only release the incoming document. Outgoing navigations must retain
+  // their double-click guard, and a fully covered target must never activate.
+  const revealing = () => busy && !activeToken && root.dataset.v2PageState === 'revealing';
+  const finishReveal = () => {
+    if (!revealing()) return;
+    document.dispatchEvent(new CustomEvent('v2:entrance-cancel'));
+    completeIncoming('done');
+  };
   const onClick = (event: MouseEvent) => {
+    if (event.detail === 0) finishReveal(); // Keyboard activation
     if (busy) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -786,6 +795,12 @@ const initializeTransitionRoot = (root: HTMLElement) => {
   };
 
   const onPointerDown = (event: PointerEvent) => {
+    if (revealing()) {
+      const exposed = activeVariant === 'calm'
+        ? Number(getComputedStyle(sheet).opacity) < 1
+        : event.clientX >= sheet.getBoundingClientRect().right;
+      if (exposed) finishReveal();
+    }
     if (busy) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -831,6 +846,10 @@ const initializeTransitionRoot = (root: HTMLElement) => {
   document.addEventListener('pointerout', onPointerOut, { passive: true });
   document.addEventListener('focusin', (event) => prefetchFromEvent(event, false), { passive: true });
   document.addEventListener('pointerdown', onPointerDown, { capture: true });
+  document.addEventListener('wheel', finishReveal, { capture: true, passive: true });
+  document.addEventListener('keydown', (event) => {
+    if (['Tab', 'Escape', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' '].includes(event.key)) finishReveal();
+  }, { capture: true });
 
   const bootstrap = document.documentElement.dataset.v2PageBootstrap;
   const incomingVariant = document.documentElement.dataset.v2PageVariant;
@@ -899,7 +918,8 @@ const initializeTransitionRoot = (root: HTMLElement) => {
         activationId: outcome.activationId || null
       });
       await waitForSheetTransition(sheet, activeVariant, revealDuration(activeVariant));
-      if (!busy) return;
+      // Interaction can start another navigation before the old timer fires.
+      if (!revealing()) return;
       completeIncoming('done');
     })().catch(() => {
       void failOpen('controller-error');

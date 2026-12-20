@@ -248,8 +248,10 @@ html[data-v2-page-bootstrap='arrival'] .v2-page-transition__sheet,
   will-change: auto;
 }
 
+/* The arrival marker persists until completion. Limit the opaque pre-paint
+ * rule to the interval before the body controller owns the sheet. */
 html[data-v2-page-bootstrap='arrival'][data-v2-page-variant='calm']
-  .v2-page-transition[data-v2-page-variant='calm'] .v2-page-transition__sheet,
+  .v2-page-transition[data-v2-page-state='idle'] .v2-page-transition__sheet,
 .v2-page-transition[data-v2-page-variant='calm']:is(
   [data-v2-page-state='covered'],
   [data-v2-page-state='navigating'],
