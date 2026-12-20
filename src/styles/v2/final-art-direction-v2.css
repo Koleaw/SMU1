@@ -6369,3 +6369,25 @@ body.home-v2-body:has(.project-direction-v2--construction) {
     max-width: 72ch;
   }
 }
+/* A single scroll container also handles long labels between breakpoints. */
+.home-v2-body .v2-section-nav__inner {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+.home-v2-body .v2-section-nav__list {
+  width: max-content;
+  min-width: 100%;
+  padding: 0;
+}
+.home-v2-body .v2-section-nav__link:focus-visible { outline-offset: -2px; }
+@media (max-width: 1024px) {
+  .home-v2-body .v2-section-nav { --hv2-section-nav-height: 46px; }
+  .home-v2-body .v2-section-nav,
+  .home-v2-body .v2-section-nav__inner,
+  .home-v2-body .v2-section-nav__link { min-height: var(--hv2-section-nav-height); }
+  .home-v2-body .v2-section-nav__inner { width: 100%; padding: 0; }
+  .home-v2-body .v2-section-nav__list { gap: 20px; padding-inline: max(16px, env(safe-area-inset-left)); justify-content: flex-start; }
+  .home-v2-body .v2-section-nav__link { font-size: 14px; }
+  .home-v2-body .v2-section-nav__link::after { height: 2px; }
+}

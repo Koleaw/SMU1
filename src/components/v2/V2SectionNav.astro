@@ -69,13 +69,41 @@ const itemDisposition = (item: V2SectionNavItem) => adminDisposition(Astro.url, 
         return;
       }
 
+      const rail = nav.querySelector<HTMLElement>('.v2-section-nav__inner');
+      let active: HTMLAnchorElement | undefined;
+      let touching = false;
+      let lastWidth = rail?.clientWidth;
+      const revealLink = (link = active, immediate = false) => {
+        if (!rail || !link || touching || rail.scrollWidth <= rail.clientWidth) return;
+        const viewport = rail.getBoundingClientRect();
+        const item = link.getBoundingClientRect();
+        if (item.left >= viewport.left + 8 && item.right <= viewport.right - 8) return;
+        const left = rail.scrollLeft + item.left - viewport.left - (viewport.width - item.width) / 2;
+        // Move only the horizontal strip. scrollIntoView would also move the document.
+        const instant = immediate || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        rail.scrollTo({ left, behavior: instant ? 'instant' : 'smooth' });
+      };
+      rail?.addEventListener('touchstart', () => { touching = true; }, { passive: true });
+      for (const event of ['touchcancel', 'touchend']) {
+        rail?.addEventListener(event, () => { touching = false; }, { passive: true });
+      }
+      rail?.addEventListener('focusin', event => {
+        if (event.target instanceof HTMLAnchorElement && event.target.matches(':focus-visible')) {
+          revealLink(event.target, true);
+        }
+      });
+      window.addEventListener('pageshow', () => revealLink(active, true));
+      document.fonts.ready.then(() => revealLink(active, true));
       const setCurrent = (link: HTMLAnchorElement) => {
+        if (active === link) return;
+        active = link;
         entries.forEach((entry) => {
           const isCurrent = entry.link === link;
           entry.link.classList.toggle('is-active', isCurrent);
           if (isCurrent) entry.link.setAttribute('aria-current', 'location');
           else entry.link.removeAttribute('aria-current');
         });
+        revealLink(link);
       };
 
       type SectionNavEntry = (typeof entries)[number];
@@ -213,11 +241,19 @@ const itemDisposition = (item: V2SectionNavItem) => adminDisposition(Astro.url, 
 
       entries.forEach((entry) => {
         entry.link.addEventListener('click', () => {
+          if (active === entry.link) revealLink(active);
           beginPendingTarget(entry);
         });
       });
       window.addEventListener('scroll', queueSync, { passive: true });
-      window.addEventListener('resize', queueSync);
+      window.addEventListener('resize', () => {
+        // Safari resizes the viewport vertically when its address bar hides.
+        if (rail && lastWidth !== rail.clientWidth) {
+          lastWidth = rail.clientWidth;
+          revealLink(active, true);
+        }
+        queueSync();
+      });
       window.addEventListener('hashchange', () => {
         const hashEntry = entryFromLocationHash();
         if (hashEntry) beginPendingTarget(hashEntry);

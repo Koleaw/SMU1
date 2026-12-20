@@ -299,13 +299,13 @@ const globalHref = (fieldPath: string) => adminDisposition(Astro.url, {
     </a>
 
     <nav class="hv2-mobile-menu__nav" aria-label="Мобильная навигация">
+      <div class="hv2-mobile-menu__group hv2-mobile-menu__group--primary">
+        {primaryLinks.filter((item) => item.href !== objectsV2Root).map((item) => <a href={path(item.href)} aria-current={currentState(item.href)} data-v2-transition-label={transitionLabel(item.href, item.label)} data-hv2-mobile-link {...navigationAttributes(item, 'mobile-primary')}>{item.label}</a>)}
+      </div>
+
       <div class="hv2-mobile-menu__group">
         <p {...globalBinding('shellLabels.productsGroup', 'short-text', { stableItemId: 'header-mobile-products-group' })}>{shellLabels.productsGroup}</p>
         {productLinks.filter((item) => item.href !== customOrderV2Root).map((item) => <a href={path(item.href)} aria-current={currentState(item.href)} data-v2-transition-label={transitionLabel(item.href, item.label)} data-hv2-mobile-link {...navigationAttributes(item, 'mobile-product')}>{item.label}</a>)}
-      </div>
-
-      <div class="hv2-mobile-menu__group hv2-mobile-menu__group--primary">
-        {primaryLinks.filter((item) => item.href !== objectsV2Root).map((item) => <a href={path(item.href)} aria-current={currentState(item.href)} data-v2-transition-label={transitionLabel(item.href, item.label)} data-hv2-mobile-link {...navigationAttributes(item, 'mobile-primary')}>{item.label}</a>)}
       </div>
 
       <div class="hv2-mobile-menu__group">
@@ -569,7 +569,7 @@ const globalHref = (fieldPath: string) => adminDisposition(Astro.url, {
         const html = document.documentElement;
         const previousScrollBehavior = html.style.scrollBehavior;
         html.style.scrollBehavior = 'auto';
-        window.scrollTo(0, scrollYToRestore);
+        window.scrollTo({ top: scrollYToRestore, behavior: 'instant' });
         html.style.scrollBehavior = previousScrollBehavior;
       }
     };
@@ -585,8 +585,10 @@ const globalHref = (fieldPath: string) => adminDisposition(Astro.url, {
       menuOpen.setAttribute('aria-expanded', 'true');
       lockPage();
       requestAnimationFrame(() => {
+        if (menu.getAttribute('aria-hidden') === 'true') return;
         menu.classList.add('is-open');
-        menuClose.focus();
+        menu.querySelector('.hv2-mobile-menu__scroll')?.scrollTo({ top: 0, behavior: 'instant' });
+        menuClose.focus({ preventScroll: true });
       });
     };
 
@@ -598,7 +600,7 @@ const globalHref = (fieldPath: string) => adminDisposition(Astro.url, {
       unlockPage();
       const finish = () => {
         menu.hidden = true;
-        if (restoreFocus) lastFocus?.focus();
+        if (restoreFocus) lastFocus?.focus({ preventScroll: true });
       };
       if (reducedMotion.matches) finish();
       else hideTimer = window.setTimeout(finish, 300);

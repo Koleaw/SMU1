@@ -307,8 +307,9 @@
 
 @media (max-width: 760px) {
   :root[data-v2-public-route='true'] {
-    --hv2-header-height: 72px;
-    --h4-header-logo-width: 66px;
+    --hv2-header-height: 60px;
+    --hv2-section-nav-height: 46px;
+    --h4-header-logo-width: 60px;
     --h4-h1-home: clamp(44px, 11.8vw, 48px);
     --h4-h1-short: clamp(44px, 12.8vw, 52px);
     --h4-h1-direction: clamp(44px, 12vw, 52px);
