@@ -49,7 +49,7 @@ test('standard and premium product UI fields render with exact bindings', () => 
     standardDeliveryEyebrow: 'Получение изделия',
     standardDeliveryTitle: 'Доставка',
     standardDeliveryLinkLabel: 'Уточнить условия',
-    standardRelatedEyebrow: 'Другие изделия',
+    standardRelatedEyebrow: 'Для сравнения',
     standardRelatedLinkLabel: 'Все товары категории',
     premiumDeliveryEyebrow: 'Реализация',
     premiumDeliveryTitle: 'Доставка и монтаж',
