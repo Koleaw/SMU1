@@ -1952,3 +1952,8 @@ body.home-v2-body:has(:is(.catalog-v2--company, .practical-v2--contacts, .practi
   }
 }
 
+
+/* Numbered sections already mark the boundaries of the document. */
+.home-v2-body .practical-v2 .practical-legal__document .policy-block { border: none; padding-top: 0; margin-top: clamp(36px,4vw,60px); }
+.home-v2-body .practical-v2 .practical-legal__document .policy-block:first-of-type { padding: 24px; background: #f1f5fa; }
+.home-v2-body .practical-v2 .practical-legal__document :is(p,li) { line-height: 1.65; font-size: clamp(16px,1.16vw,19px); }

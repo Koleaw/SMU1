@@ -179,3 +179,10 @@
     transition: none !important;
   }
 }
+
+.home-v2-body .not-found-v2 .not-found-v2__contacts { background: #edf3fa; border: none; box-shadow: none; }
+.home-v2-body .not-found-v2 .not-found-v2__contacts > a { min-height: 60px; padding-block: 10px; border: none; }
+@media (max-width: 760px) {
+  .home-v2-body .not-found-v2 .not-found-v2__main { padding-block: 36px; }
+  .home-v2-body .not-found-v2 .not-found-v2__actions { gap: 12px; }
+}

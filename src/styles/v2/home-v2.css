@@ -2335,14 +2335,9 @@
 
   .hv2-footer__accordion {
     display: block;
-    border-top: 1px solid rgba(255, 255, 255, 0.24);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.24);
   }
 
-  .hv2-footer__nav-group + .hv2-footer__nav-group .hv2-footer__accordion {
-    margin-top: -23px;
-    border-top: 0;
-  }
+  .hv2-footer__nav-group + .hv2-footer__nav-group .hv2-footer__accordion { margin-top: -18px; }
 
   .hv2-footer__accordion summary {
     position: relative;
@@ -2562,4 +2557,14 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 32px;
   }
+}
+
+.home-v2-body .hv2-footer { border-top: none; }
+.home-v2-body .hv2-footer .hv2-footer__legal { padding-block: 24px; row-gap: 8px; }
+.home-v2-body .hv2-footer .hv2-footer__contacts a { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .home-v2-body .hv2-footer .hv2-footer__grid { padding-block: 36px 26px; gap: 18px; }
+  .home-v2-body .hv2-footer .hv2-footer__accordion { border: 0; }
+  .home-v2-body .hv2-footer .hv2-footer__accordion summary { min-height: 48px; font-size: 13px; }
+  .home-v2-body .hv2-footer .hv2-footer__contacts { border-top: 1px solid #ffffff38; padding-top: 22px; }
 }

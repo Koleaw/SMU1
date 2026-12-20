@@ -21,10 +21,10 @@ test('project archive/detail shared copy is schema-owned and preserves the accep
     detailWorkTitle: 'Работы СМУ-1 на объекте',
     detailFactsEyebrow: 'Сведения об объекте',
     detailFactsTitle: 'Об объекте',
-    detailGalleryEyebrow: 'Фотографии объекта',
-    detailGalleryTitle: 'Объект в кадрах',
+    detailGalleryEyebrow: 'С площадки',
+    detailGalleryTitle: 'Фотографии объекта',
     detailDirectionsEyebrow: 'Решения СМУ-1',
-    detailDirectionsTitle: 'Для вашего объекта',
+    detailDirectionsTitle: 'Связанные работы',
     detailContactTitle: 'Обсудим похожую задачу',
     detailContactDescription: 'Пришлите чертёж или описание задачи. Укажите город, предполагаемые сроки и работы, которые хотите поручить СМУ-1.',
     detailContactSecondaryLabel: 'Отправить ТЗ по почте'

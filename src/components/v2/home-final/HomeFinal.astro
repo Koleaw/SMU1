@@ -300,7 +300,10 @@ const globalHrefDisposition = (fieldPath: string, reason: string) => adminDispos
           <h2 id="home-final-contact-title" {...homeBinding('contactTitle', 'heading')}>{copy.contactTitle}</h2>
           <p {...homeBinding('contactDescription', 'long-text')}>{copy.contactDescription}</p>
           <div class="hv2-actions">
-            <a class="hv2-button hv2-button--light" href={settings.telegram} target="_blank" rel="noopener noreferrer" {...globalHrefDisposition('telegram', 'Адрес основной контактной кнопки берётся из общей ссылки Telegram и изменяется в настройках компании.')}>
+            <a class="hv2-button hv2-button--light" href={`mailto:${settings.email}`} {...globalHrefDisposition('email', 'Почта берётся из общих контактов компании.')}>
+              <span {...globalBinding('projectUi.detailContactSecondaryLabel', 'button-label')}>{settings.projectUi.detailContactSecondaryLabel}</span>
+            </a>
+            <a class="hv2-button hv2-button--contrast" href={settings.telegram} target="_blank" rel="noopener noreferrer" {...globalHrefDisposition('telegram', 'Адрес основной контактной кнопки берётся из общей ссылки Telegram и изменяется в настройках компании.')}>
               <span {...homeBinding('contactPrimaryLabel', 'button-label')}>{home.contactPrimaryLabel}</span>
             </a>
             <a class="hv2-button hv2-button--contrast" href={path(home.contactSecondaryHref)} data-v2-transition-label="Контакты" {...homeBinding('contactSecondaryLabel', 'link', { hrefPath: 'contactSecondaryHref' })}>{home.contactSecondaryLabel}</a>
