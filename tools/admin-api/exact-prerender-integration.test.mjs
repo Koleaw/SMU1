@@ -5,6 +5,7 @@ import {
   ExactPrerenderManifestError,
   normalizeExactRoute,
   normalizeExactRouteManifest,
+  selectExactPrerenderResult,
   selectExactStaticPaths,
   validatedExactRouteManifestInput
 } from './exact-prerender-integration.mjs';
@@ -44,6 +45,23 @@ test('targeted production SSG selection enumerates full topology but emits only 
   assert.equal(selected.evidence.mode, 'targeted-production-ssg');
   assert.equal(selected.evidence.authoritativePathCount, 5);
   assert.equal(selected.evidence.selectedPathCount, 2);
+});
+
+test('Astro image metadata survives path selection with the same strict topology checks', () => {
+  const paths = [route('/'), route('/one/'), route('/two/')];
+  const input = { paths, metadata: { images: new Map() } };
+  const closure = manifest([{ route: '/two/', expected: 'html' }]);
+  const wrapped = selectExactPrerenderResult(input, closure);
+  const bare = selectExactPrerenderResult(paths, closure);
+  assert.deepEqual(wrapped.output.paths, [paths[2]]);
+  assert.equal(wrapped.output.metadata, input.metadata);
+  assert.equal(input.paths.length, 3);
+  assert.deepEqual(bare.output, wrapped.output.paths);
+  assert.deepEqual(bare.evidence, wrapped.evidence);
+  assert.throws(() => selectExactPrerenderResult({ paths: [{}] }, closure),
+    (error) => error.code === 'EXACT_PRERENDER_PATHS_INVALID');
+  assert.throws(() => selectExactPrerenderResult({ paths: paths.slice(0, 2) }, closure),
+    (error) => error.code === 'EXACT_AFFECTED_ROUTE_MISSING');
 });
 
 test('validated manifest input remains strict when the Astro hook validates it again', () => {

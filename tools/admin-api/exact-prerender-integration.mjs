@@ -130,6 +130,14 @@ export function selectExactStaticPaths(paths, manifest) {
   };
 }
 
+// Astro 7.5 returns paths together with image metadata. Keep that metadata
+// intact and select from the complete topology just as for array prerenderers.
+export function selectExactPrerenderResult(input, manifest) {
+  const bare = Array.isArray(input);
+  const { selected, evidence } = selectExactStaticPaths(bare ? input : input?.paths, manifest);
+  return { output: bare ? selected : { ...input, paths: selected }, evidence };
+}
+
 async function readOwnedManifest(manifestPath) {
   const resolved = path.resolve(String(manifestPath || ''));
   if (!path.isAbsolute(resolved) || path.dirname(resolved) !== path.resolve(process.cwd())
@@ -169,7 +177,7 @@ export function exactPrerenderIntegration({ manifestPath }) {
           teardown: defaultPrerenderer.teardown ? () => defaultPrerenderer.teardown() : undefined,
           getStaticPaths: async () => {
             const allPaths = await defaultPrerenderer.getStaticPaths();
-            const result = selectExactStaticPaths(allPaths, owned.manifest);
+            const result = selectExactPrerenderResult(allPaths, owned.manifest);
             await writeEvidence(owned.path, {
               schemaVersion: 1,
               kind: 'smu1-exact-prerender-result',
@@ -178,7 +186,7 @@ export function exactPrerenderIntegration({ manifestPath }) {
               manifestSha256: exactRouteManifestSha256(owned.manifest),
               ...result.evidence
             });
-            return result.selected;
+            return result.output;
           }
         }));
       }
