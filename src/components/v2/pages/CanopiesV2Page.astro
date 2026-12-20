@@ -27,6 +27,7 @@ import {
 import V2HeroHandoff from '../V2HeroHandoff.astro';
 import V2SectionNav from '../V2SectionNav.astro';
 import { adminBinding } from '../../../admin/bindings/adminBinding';
+import canopyStylesheetUrl from '../../../styles/v2/canopies-v2.css?url';
 
 const currentPath = Astro.url.pathname;
 const data = await loadDirectionV2Snapshot({
@@ -34,6 +35,9 @@ const data = await loadDirectionV2Snapshot({
   catalogCategorySlug: 'navesy'
 });
 const { section, catalogCategory, catalogProducts, catalog, services } = data;
+const modelsHref = catalogCategory
+  ? `/${catalogCategory.parentSectionSlug}/${catalogCategory.slug}/`
+  : '#direction-brief';
 const presentation = requireDirectionPresentation(section);
 const owner = { collection: 'product-sections' as const, slug: section.slug };
 const route = `/${section.slug}/`;
@@ -110,6 +114,7 @@ const blockBinding = (block: unknown, field: 'title' | 'intro' | 'items', tool: 
   currentPath={currentPath}
   ogImage={heroImage}
   variant="engineering-visual"
+  blockingStylesheetUrls={[canopyStylesheetUrl]}
   productFinalHandoff
 >
   <V2HeroHandoff enabled>
@@ -127,11 +132,11 @@ const blockBinding = (block: unknown, field: 'title' | 'intro' | 'items', tool: 
       imageView={heroImageView}
       titleId="direction-v2-title"
       primaryLabel={presentation.hero.primaryLabel}
-      secondaryHref="#direction-brief"
-      secondaryLabel={presentation.hero.secondaryLabel}
+      secondaryHref={modelsHref}
+      secondaryLabel={catalogCategory ? presentation.hero.secondaryLabel : presentation.brief.title}
       productFinalHandoff
       bindingOwner={{ collection: 'product-sections', slug: section.slug }}
-      bindingFields={{ eyebrow: 'heroKicker', title: 'heroTitle', description: 'heroDescription', image: 'image', primaryLabel: 'directionPresentation.hero.primaryLabel', secondaryLabel: 'directionPresentation.hero.secondaryLabel' }}
+      bindingFields={{ eyebrow: 'heroKicker', title: 'heroTitle', description: 'heroDescription', image: 'image', primaryLabel: 'directionPresentation.hero.primaryLabel', secondaryLabel: catalogCategory ? 'directionPresentation.hero.secondaryLabel' : 'directionPresentation.brief.title' }}
       affectedRoutes={[`/${section.slug}/`, '/']}
       mediaBinding={heroMedia.usesApprovedBaseline && catalogCategory
         ? { owner: { collection: 'product-categories', slug: catalogCategory.slug }, fieldPath: 'image', scope: 'shared', affectedRoutes: [`/${section.slug}/`, `/ulichnaya-mebel/${catalogCategory.slug}/`] }

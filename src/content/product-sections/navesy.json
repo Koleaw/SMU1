@@ -23,7 +23,7 @@
   "directionPresentation": {
     "hero": {
       "primaryLabel": "Получить расчёт",
-      "secondaryLabel": "Что нужно для расчёта",
+      "secondaryLabel": "Модели в каталоге",
       "imageAlt": "Навесы и козырьки"
     },
     "sectionNav": {
