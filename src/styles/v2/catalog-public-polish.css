@@ -429,6 +429,7 @@
 #main-content .v2-product-gallery__arrows button:active { transform: scale(.94); }
 #main-content .v2-product-gallery :is(button:focus-visible) { outline: 3px solid var(--hv2-action); outline-offset: 3px; }
 #main-content .v2-product-gallery__caption { font-size: 13px; line-height: 1.5; }
+#main-content .v2-product-gallery__stage { touch-action: pan-y pinch-zoom; }
 
 /* Hero controls sit below the image, so they cannot obscure a short bench
    leg or a full-height fence. Keep the viewport fixed when changing frames. */

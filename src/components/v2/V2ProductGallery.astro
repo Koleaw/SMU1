@@ -406,6 +406,21 @@ const captionBinding = Astro.props.captionBinding ?? {};
         pointerStartX = event.clientX;
         pointerStartY = event.clientY;
       });
+      // Chromium can consume the first tap after an unclaimed horizontal
+      // fling. Claim only a single-finger drag across the picture, leaving
+      // vertical scrolling, zooming and ordinary taps to the browser.
+      if (sources.length > 1) {
+        openButton?.addEventListener('touchstart', (event) => {
+          if (event.touches.length > 1) pointerId = -1;
+        }, { passive: true });
+        openButton?.addEventListener('touchmove', (event) => {
+          if (pointerId < 0 || !event.cancelable || event.touches.length !== 1) return;
+          const touch = event.touches[0];
+          const dx = Math.abs(touch.clientX - pointerStartX);
+          const dy = Math.abs(touch.clientY - pointerStartY);
+          if (dx > 6 && dx > dy) event.preventDefault();
+        }, { passive: false });
+      }
       stage.addEventListener('pointerup', (event) => {
         if (event.pointerId !== pointerId) return;
         const deltaX = event.clientX - pointerStartX;
