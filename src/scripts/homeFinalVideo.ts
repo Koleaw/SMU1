@@ -24,7 +24,10 @@ export const initializeHomeFinalVideo = (root: HTMLElement) => {
   const preferredSource = () => (mobile.matches || baselineFallback ? video.dataset.hfMobileSrc : video.dataset.hfDesktopSrc) || '';
   const autoplayAllowed = () => !reduced.matches && !connection?.saveData
     && !['slow-2g', '2g'].includes(connection?.effectiveType || '') && !narrow.matches;
-  const shouldPlay = () => intent === 'play' || (intent === 'auto' && autoplayAllowed());
+  // Keep the editable poster still while positioning the inspector. The live
+  // preview uses the same playback preferences as a visitor.
+  const editing = () => import.meta.env?.DEV && document.documentElement.dataset.smu1EditorMode === 'edit';
+  const shouldPlay = () => !editing() && (intent === 'play' || (intent === 'auto' && autoplayAllowed()));
   const clearLoadTimer = () => { window.clearTimeout(loadTimer); loadTimer = 0; };
   const render = () => {
     const playing = status === 'playing';
@@ -62,7 +65,7 @@ export const initializeHomeFinalVideo = (root: HTMLElement) => {
   };
   const play = () => {
     const nextSource = preferredSource();
-    if (!nextSource || document.hidden || !inViewport) return;
+    if (editing() || !nextSource || document.hidden || !inViewport) return;
     // H.264 MP4 is the existing portable source. A missing decoder keeps the
     // poster and the retry action; autoplay rejection is handled separately.
     if (!video.canPlayType('video/mp4')) { fail(); return; }
@@ -93,6 +96,10 @@ export const initializeHomeFinalVideo = (root: HTMLElement) => {
     });
   };
   const reconcile = () => {
+    if (editing()) {
+      if (source) unload();
+      return;
+    }
     if (source && source !== preferredSource()) unload();
     if (!inViewport || document.hidden) {
       if (status === 'loading') unload();
@@ -153,6 +160,11 @@ export const initializeHomeFinalVideo = (root: HTMLElement) => {
     else query.addListener(reconcile);
   }
   connection?.addEventListener?.('change', reconcile);
+  if (import.meta.env?.DEV && document.documentElement.dataset.smu1EditorCanvas === 'true') {
+    const modeChanges = new MutationObserver(reconcile);
+    modeChanges.observe(document.documentElement, { attributes: true, attributeFilter: ['data-smu1-editor-mode'] });
+    modeChanges.observe(video, { attributes: true, attributeFilter: ['data-hf-desktop-src', 'data-hf-mobile-src'] });
+  }
   if ('IntersectionObserver' in window) {
     const visibility = new IntersectionObserver(([entry]) => {
       inViewport = entry.isIntersecting;

@@ -1955,11 +1955,8 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
               element.dataset.v2MobileSrc = mobile;
               element.dataset.hfDesktopSrc = desktop;
               element.dataset.hfMobileSrc = mobile;
-              const next = window.matchMedia('(max-width: 760px)').matches ? mobile : desktop;
-              if (next && element.currentSrc !== next && element.src !== next) {
-                element.src = next;
-                element.load();
-              }
+              // The hero controls playback and chooses the responsive source.
+              // Setting src here would restart its download on each projection.
               return;
             }
             if (value && typeof value === 'object' && value.__smu1LinkProjection === true) {
