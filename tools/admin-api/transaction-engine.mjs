@@ -126,6 +126,21 @@ export function revisionForBytes(value) {
   return `sha256:${hashBytes(bytes)}:${bytes.length}`;
 }
 
+// Keep file handles and media buffers bounded even for a large gallery. Drain
+// each batch before throwing so no read outlives the transaction lock.
+export async function readInBatches(paths, read) {
+  const results = [];
+  const width = 6;
+  for (let index = 0; index < paths.length; index += width) {
+    const batch = await Promise.allSettled(paths.slice(index, index + width).map(async (item) => read(item)));
+    for (const result of batch) {
+      if (result.status === 'rejected') throw result.reason;
+      results.push(result.value);
+    }
+  }
+  return results;
+}
+
 function timestamp(now) {
   return new Date(now()).toISOString();
 }
@@ -1013,12 +1028,11 @@ export function createTransactionEngine(options = {}) {
   }
 
   async function currentRevisions(paths) {
-    const entries = [];
-    for (const relativePath of [...new Set(paths)].sort((a, b) => a.localeCompare(b, 'en'))) {
+    const ordered = [...new Set(paths)].sort((a, b) => a.localeCompare(b, 'en'));
+    return readInBatches(ordered, async (relativePath) => {
       const state = await readPathState(relativePath);
-      entries.push({ path: relativePath, revision: state.revision });
-    }
-    return entries;
+      return { path: relativePath, revision: state.revision };
+    });
   }
 
   function checkExpectedRevisions(entries, expectedByPath) {

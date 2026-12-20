@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createContentTransactionService } from './transaction-service.mjs';
-import { revisionForBytes } from './transaction-engine.mjs';
+import { readInBatches, revisionForBytes } from './transaction-engine.mjs';
 
 const SOURCE_ROOT = process.cwd();
 
@@ -60,6 +60,56 @@ function context(suffix) {
     idempotencyKey: `test-${suffix}`
   };
 }
+
+test('a failed batch drains all outstanding reads before releasing the transaction lock', async () => {
+  let pending = 0;
+  const started = [];
+  await assert.rejects(readInBatches(Array.from({ length: 20 }, (_, i) => i), async (i) => {
+    started.push(i);
+    if (i === 0) throw new Error('first read failed');
+    pending++;
+    await new Promise((resolve) => setImmediate(resolve));
+    pending--;
+  }), /first read failed/);
+  assert.ok(started.length > 1 && started.length < 20);
+  assert.equal(pending, 0);
+});
+
+test('two previews cannot overwrite one another and the unmodified corpus is rechecked under each lock', async (t) => {
+  const { root, createService } = await fixture(t);
+  let reads = 0;
+  const watched = path.join(root, 'src', 'content', 'products', 'besedka-kub.json');
+  const service = createService({ fileSystem: {
+    ...fs,
+    async readFile(file, ...args) {
+      if (file === watched) reads++;
+      return fs.readFile(file, ...args);
+    }
+  } });
+  await service.initialize();
+  const record = await service.readRecord({ collection: 'products', slug: 'besedka-kofe' });
+  reads = 0;
+  const updates = [];
+  for (const suffix of ['first', 'second']) {
+    const preview = await service.preview({
+      ...context(suffix),
+      operations: [{
+        type: 'upsert-record', collection: 'products', slug: record.slug, baseRevision: record.revision,
+        content: { ...record.content, title: suffix }
+      }]
+    });
+    assert.equal(preview.state, 'prepared');
+    updates.push({ ...context(suffix), transactionId: preview.transactionId, payloadHash: preview.payloadHash });
+  }
+  assert.equal(reads, 4, 'each service snapshot and engine preview independently read untouched records');
+  const results = await Promise.allSettled(updates.map((update) => service.apply(update)));
+  const winner = results.findIndex((r) => r.value?.state === 'committed');
+  assert.notEqual(winner, -1);
+  assert.equal(results[1 - winner].status, 'rejected');
+  assert.ok(reads >= 6, 'apply independently reads the latest bytes for revision and semantic checks');
+  const saved = await service.readRecord({ collection: 'products', slug: record.slug });
+  assert.equal(saved.content.title, ['first', 'second'][winner]);
+});
 
 test('typed multi-record preview has exact diff and apply writes through one journal', async (t) => {
   const { service } = await fixture(t);

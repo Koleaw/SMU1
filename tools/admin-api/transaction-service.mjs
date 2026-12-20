@@ -4,6 +4,7 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import {
   createTransactionEngine,
+  readInBatches,
   revisionForBytes
 } from './transaction-engine.mjs';
 import {
@@ -457,12 +458,12 @@ export function createContentTransactionService({
     return path.resolve(resolvedRepoRoot, ...relativePath.split('/'));
   }
 
-  async function loadCorpus(overrides = new Map(), stagingPaths = new Set()) {
+  async function loadCorpus(overrides = new Map(), stagingPaths = new Set(), snapshot = null) {
     const entries = new Map();
     const files = new Map();
-    const discovered = new Set();
+    const discovered = new Set(snapshot?.keys());
 
-    for (const config of Object.values(registry.collections)) {
+    for (const config of snapshot ? [] : Object.values(registry.collections)) {
       if (config.type === 'single-file') {
         discovered.add(config.relativePath);
       } else {
@@ -484,10 +485,14 @@ export function createContentTransactionService({
     }
 
     const singletonValues = {};
-    for (const relativePath of [...discovered].sort()) {
-      const bytes = overrides.has(relativePath)
-        ? overrides.get(relativePath)
-        : await readOptionalBytes(absolute(relativePath), fileSystem);
+    // Both sides of an override must refer to the same snapshot. A new
+    // preview or apply always reads a fresh corpus under its own lock.
+    const records = await readInBatches([...discovered].sort(), async (relativePath) => {
+      if (overrides.has(relativePath)) return [relativePath, overrides.get(relativePath)];
+      if (snapshot?.has(relativePath)) return [relativePath, snapshot.get(relativePath).bytes];
+      return [relativePath, await readOptionalBytes(absolute(relativePath), fileSystem)];
+    });
+    for (const [relativePath, bytes] of records) {
       if (bytes === null) {
         files.set(relativePath, { bytes: null, revision: 'missing' });
         continue;
@@ -822,7 +827,7 @@ export function createContentTransactionService({
     return { projected: projectedCorpus(projected), blockers, warnings, affectedRoutes, promotions };
   }
 
-  async function validateProjection(initial, projected, operationResult, { trustedExact = false } = {}) {
+  async function validateProjection(initial, projected, operationResult, { trustedExact = false, verified = null } = {}) {
     const validationIssues = [];
     for (const entry of projected.entries.values()) {
       const previous = entry.originalContent
@@ -895,11 +900,17 @@ export function createContentTransactionService({
     ];
 
     const mediaPaths = new Set([...beforeGraph.media, ...afterGraph.media].map((item) => item.path));
+    const mediaRevisions = new Map(await readInBatches(
+      [...new Set([...mediaPaths].map(mediaRelativePath).filter(Boolean))],
+      async (relativePath) => [
+        relativePath,
+        verified?.get(relativePath) ?? revisionForBytes(await readOptionalBytes(absolute(relativePath), fileSystem))
+      ]
+    ));
     for (const mediaPath of mediaPaths) {
       const relativePath = mediaRelativePath(mediaPath);
       if (!relativePath) continue;
-      const bytes = await readOptionalBytes(absolute(relativePath), fileSystem);
-      if (bytes === null) {
+      if (mediaRevisions.get(relativePath) === 'missing') {
         warnings.push(createValidationIssue({
           code: 'MEDIA_FILE_MISSING',
           path: mediaPath,
@@ -909,7 +920,7 @@ export function createContentTransactionService({
         }));
       }
     }
-    return { blockers, warnings, affectedRoutes, mediaPaths, beforeGraph, afterGraph };
+    return { blockers, warnings, affectedRoutes, mediaRevisions, beforeGraph, afterGraph };
   }
 
   function buildFileMap(corpus) {
@@ -990,15 +1001,15 @@ export function createContentTransactionService({
       readPaths.add(promotion.sourcePath);
       readPaths.add(promotion.destinationPath);
     }
-    for (const mediaPath of validation.mediaPaths) {
-      const relativePath = mediaRelativePath(mediaPath);
-      if (relativePath) readPaths.add(relativePath);
-    }
-    const readSet = [];
-    for (const relativePath of [...readPaths].sort()) {
-      const bytes = await readOptionalBytes(absolute(relativePath), fileSystem);
-      readSet.push({ path: relativePath, expectedRevision: revisionForBytes(bytes) });
-    }
+    for (const relativePath of validation.mediaRevisions.keys()) readPaths.add(relativePath);
+    // Pin the bytes that actually informed validation. The engine independently
+    // reads and compares every revision during both preview and apply.
+    const readSet = await readInBatches([...readPaths].sort(), async (relativePath) => ({
+      path: relativePath,
+      expectedRevision: initial.files.get(relativePath)?.revision
+        ?? validation.mediaRevisions.get(relativePath)
+        ?? revisionForBytes(await readOptionalBytes(absolute(relativePath), fileSystem))
+    }));
     return { mutations, readSet, diffs };
   }
 
@@ -1061,7 +1072,7 @@ export function createContentTransactionService({
           validateWhitelistedMutationPath(registry, mutation.path, { allowMedia: true, stagingPaths });
           overrides.set(mutation.path, mutation.operation === 'delete' ? null : Buffer.from(mutation.bytesBase64, 'base64'));
         }
-        projected = await loadCorpus(overrides, stagingPaths);
+        projected = await loadCorpus(overrides, stagingPaths, initial.files);
         operationResult = { blockers: [], warnings: [], affectedRoutes: [], stagingPaths };
       } else {
         operationResult = await applyOperations(initial, request.operations);
@@ -1151,12 +1162,14 @@ export function createContentTransactionService({
       overrides.set(mutation.path, mutation.operation === 'delete' ? null : Buffer.from(mutation.contentBase64, 'base64'));
     }
     const initial = await loadCorpus();
-    const projected = await loadCorpus(overrides, stagingPaths);
+    const projected = await loadCorpus(overrides, stagingPaths, initial.files);
     const validation = await validateProjection(
       initial,
       projected,
       { blockers: [], warnings: [], affectedRoutes: [] },
-      { trustedExact: true }
+      // beforeApply runs only after every journal revision was verified
+      // against disk under this same lock. Missing/new paths still hit disk.
+      { trustedExact: true, verified: new Map(journal.revisions.map(({ path, revision }) => [path, revision])) }
     );
     if (validation.blockers.length) {
       throw new ContentTransactionError(
