@@ -5,7 +5,6 @@ const IMAGE_UPLOAD_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp']);
 const IMAGE_REFERENCE_EXTENSIONS = new Set([...IMAGE_UPLOAD_EXTENSIONS, 'svg']);
 const VIDEO_EXTENSIONS = new Set(['mp4', 'webm']);
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
-const WINDOW_ITEMS = 10;
 
 function clientId() { return crypto.randomUUID(); }
 function extension(name) { return String(name || '').split('.').at(-1)?.toLowerCase() || ''; }
@@ -126,16 +125,38 @@ export function createMediaDialog({ dialog, body, confirmButton, notifications, 
     render();
   }
 
+  function localItem(file, sourceOrder) {
+    const objectUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : '';
+    if (objectUrl) objectUrls.add(objectUrl);
+    return { clientId: clientId(), file, objectUrl, error: preflightFile(file, mediaKind(context)), status: 'Готово к проверке', sourceOrder };
+  }
+
+  function replaceFailedFile(item) {
+    if (busy) return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.jpg,.jpeg,.png,.webp';
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      const index = queue.indexOf(item);
+      if (!file || busy || index < 0 || !dialog.open) return;
+      const replacement = localItem(file, item.sourceOrder);
+      if (item.objectUrl && objectUrls.delete(item.objectUrl)) URL.revokeObjectURL(item.objectUrl);
+      if (coverClientId === item.clientId) coverClientId = replacement.clientId;
+      queue[index] = replacement;
+      selectedIndex = index;
+      render();
+      notifications.announce(`На позиции ${index + 1} выбран файл ${file.name}.`);
+    }, { once: true });
+    input.click();
+  }
+
   function addFiles(files) {
     if (busy) return;
     const kind = mediaKind(context);
     const queueLimit = context?.multiple && kind === 'image' ? 50 : 1;
     const incoming = [...files].slice(0, Math.max(0, queueLimit - queue.length));
-    for (const file of incoming) {
-      const objectUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : '';
-      if (objectUrl) objectUrls.add(objectUrl);
-      queue.push({ clientId: clientId(), file, objectUrl, error: preflightFile(file, kind), status: 'Готово к проверке', sourceOrder: nextSourceOrder++ });
-    }
+    for (const file of incoming) queue.push(localItem(file, nextSourceOrder++));
     if (files.length > incoming.length) notifications.toast(queueLimit === 1
       ? `Для этого поля выбирается только один ${kind === 'video' ? 'видеофайл' : 'файл'}. Уберите текущий элемент, чтобы заменить его.`
       : 'За один раз можно подготовить не более 50 файлов.', { type: 'error' });
@@ -227,17 +248,23 @@ export function createMediaDialog({ dialog, body, confirmButton, notifications, 
       }
     }, [
       preview,
-      element('div', {}, [element('strong', { text: `${index + 1}. ${displayName}` }), element('small', { text: humanBytes(bytes) }), status]),
+      element('div', {}, [element('strong', { text: `${index + 1}. ${displayName}` }), element('small', { text: humanBytes(bytes) }), status,
+        item.file && (item.error || item.serverError) ? element('button', {
+          className: 'admin-btn admin-btn--small',
+          attrs: { type: 'button', 'aria-label': `Заменить файл ${displayName}` },
+          on: { click: (event) => { event.stopPropagation(); replaceFailedFile(item); } }
+        }, ['Заменить файл']) : null
+      ]),
       element('div', { className: 'admin-list-editor__actions' }, [
         context?.coverPath ? element('button', {
           className: `admin-btn admin-btn--small${coverClientId === item.clientId ? ' admin-btn--primary' : ''}`,
           attrs: { type: 'button', 'aria-pressed': coverClientId === item.clientId ? 'true' : 'false' },
           on: { click: (event) => { event.stopPropagation(); coverClientId = coverClientId === item.clientId ? '' : item.clientId; render(); } }
         }, [icon('image'), coverClientId === item.clientId ? 'Выбрана обложкой' : 'Сделать обложкой']) : null,
-        element('button', { className: 'admin-btn admin-btn--icon admin-btn--small', disabled: index === 0, attrs: { type: 'button', 'aria-label': `Переместить ${displayName} в начало` }, on: { click: (event) => { event.stopPropagation(); moveTo(index, 0); } } }, [icon('arrowUp')]),
+        element('button', { className: 'admin-btn admin-btn--icon admin-btn--small', disabled: index === 0, attrs: { type: 'button', title: 'В начало', 'aria-label': `Переместить ${displayName} в начало` }, on: { click: (event) => { event.stopPropagation(); moveTo(index, 0); } } }, [icon('moveFirst')]),
         element('button', { className: 'admin-btn admin-btn--icon admin-btn--small', disabled: index === 0, attrs: { type: 'button', 'aria-label': `Поднять ${displayName}` }, on: { click: (event) => { event.stopPropagation(); move(index, -1); } } }, [icon('arrowUp')]),
         element('button', { className: 'admin-btn admin-btn--icon admin-btn--small', disabled: index === queue.length - 1, attrs: { type: 'button', 'aria-label': `Опустить ${displayName}` }, on: { click: (event) => { event.stopPropagation(); move(index, 1); } } }, [icon('arrowDown')]),
-        element('button', { className: 'admin-btn admin-btn--icon admin-btn--small', disabled: index === queue.length - 1, attrs: { type: 'button', 'aria-label': `Переместить ${displayName} в конец` }, on: { click: (event) => { event.stopPropagation(); moveTo(index, queue.length - 1); } } }, [icon('arrowDown')]),
+        element('button', { className: 'admin-btn admin-btn--icon admin-btn--small', disabled: index === queue.length - 1, attrs: { type: 'button', title: 'В конец', 'aria-label': `Переместить ${displayName} в конец` }, on: { click: (event) => { event.stopPropagation(); moveTo(index, queue.length - 1); } } }, [icon('moveLast')]),
         element('button', { className: 'admin-btn admin-btn--icon admin-btn--small', attrs: { type: 'button', 'aria-label': `Убрать ${displayName}` }, on: { click: (event) => { event.stopPropagation(); remove(index); } } }, [icon('trash')])
       ])
     ]);
@@ -267,7 +294,7 @@ export function createMediaDialog({ dialog, body, confirmButton, notifications, 
     const uploadControls = picker
       ? [
           picker,
-          element('div', { className: 'admin-alert' }, [icon('info'), element('p', { text: 'Начальный порядок получен от устройства. Проверьте его до сохранения. Сервер дополнительно проверит реальные байты, формат и размеры.' })]),
+          element('div', { className: 'admin-alert' }, [icon('info'), element('p', { text: 'Проверьте порядок фото. Перетащите снимок или воспользуйтесь стрелками. Выбрать обложку можно отдельно.' })]),
           dropzone
         ]
       : [element('div', { className: 'admin-alert admin-alert--warning' }, [
@@ -285,7 +312,7 @@ export function createMediaDialog({ dialog, body, confirmButton, notifications, 
       ]),
       element('p', { className: 'admin-field__hint', text: kind === 'video'
         ? 'Новые видео не отправляются в staging. Доступен только выбор уже сохранённого canonical MP4/WebM.'
-        : `Окна загрузки: до ${WINDOW_ITEMS} файлов, не более двух запросов одновременно. Порядок очереди сохраняется независимо от скорости ответа.` })
+        : 'Загруженные фото останутся на месте. При ошибке можно повторить загрузку только сбойных файлов или заменить их.' })
     );
     if (context?.projectGallery) {
       const checkbox = element('input', { attrs: { type: 'checkbox' } });
@@ -397,13 +424,13 @@ export function createMediaDialog({ dialog, body, confirmButton, notifications, 
           item.existingEntry = { path: canonicalPath, filename: item.file?.name || displayFilename(canonicalPath), bytes: item.file?.size || 0 };
           item.file = null;
           item.error = '';
-          item.status = 'Уже добавлен в черновик; повторно не загружается';
+          item.status = 'Уже в черновике';
         }
         coverClientId = queue.some((item) => item.clientId === coverClientId) ? coverClientId : '';
         busy = false;
         activeCancel = null;
         render();
-        notifications.toast(`Часть файлов добавлена. Требуют внимания: ${failures.size}. Неподдерживаемые файлы удалите из очереди или выберите подходящую копию; ошибки загрузки можно повторить.`, { type: 'error', duration: 0 });
+        notifications.toast(`Файлов с ошибкой: ${failures.size}. Повторите загрузку или нажмите «Заменить файл» в нужной строке.`, { type: 'error' });
       } else {
         busy = false;
         activeCancel = null;
@@ -447,6 +474,8 @@ export function createMediaDialog({ dialog, body, confirmButton, notifications, 
       activeCancel = null;
       addCurrentGallery(context?.multiple ? context?.existing : []);
       const currentCoverPath = context?.coverPath ? mediaPath(context?.content?.[context.coverPath]) : '';
+      const subtitle = dialog.querySelector('#adminMediaSubtitle');
+      if (subtitle) subtitle.textContent = context?.content?.title || 'Фото попадут в черновик. Сохраните запись после загрузки.';
       if (currentCoverPath) coverClientId = queue.find((item) => item.existingPath === currentCoverPath)?.clientId || '';
       render();
       notifications.openDialog(dialog, { initialFocus: body.querySelector('button') });

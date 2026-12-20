@@ -1,6 +1,6 @@
 export function element(tag, options = {}, children = []) {
-  const node = document.createElement(tag);
   const {
+    namespace,
     className,
     text,
     attrs = {},
@@ -8,7 +8,8 @@ export function element(tag, options = {}, children = []) {
     on = {},
     ...properties
   } = options;
-  if (className) node.className = className;
+  const node = namespace ? document.createElementNS(namespace, tag) : document.createElement(tag);
+  if (className) node.setAttribute('class', className);
   if (text !== undefined && text !== null) node.textContent = String(text);
   for (const [name, value] of Object.entries(attrs)) {
     if (value === false || value === null || value === undefined) continue;

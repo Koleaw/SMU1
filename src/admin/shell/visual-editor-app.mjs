@@ -4165,7 +4165,7 @@ export async function startVisualEditor() {
       general.append(
         fieldControl(record, 'presentation.archiveCoverOrientation', 'Форма обложки в архиве', { type: 'select', options: [{ value: 'landscape', label: 'Альбомная' }, { value: 'portrait', label: 'Портретная' }] }),
         focalPositionControl(record, 'presentation.archiveCoverPosition', 'Фокус обложки архива'),
-        focalPositionControl(record, 'presentation.detailHeroPosition', 'Фокус hero страницы')
+        focalPositionControl(record, 'presentation.detailHeroPosition', 'Фокус первого экрана')
       );
     }
     settingsBody.append(general);
@@ -4763,27 +4763,39 @@ export async function startVisualEditor() {
     return state.mediaPersistChain;
   }
 
-  async function addMediaFiles(fileList) {
+  async function addMediaFiles(fileList, replacing = null) {
     const files = [...fileList];
-    const remaining = MAX_MEDIA_FILES - state.mediaQueue.length;
+    const active = state.activeMedia;
+    if (!active || state.mediaQueueConflict || state.mediaConfirmInFlight || state.mediaScheduler?.isRunning()) return;
+    const remaining = replacing ? 1 : MAX_MEDIA_FILES - state.mediaQueue.length;
     if (remaining <= 0) { notifications.toast('В одной очереди может быть не более 50 файлов.', 'warning'); return; }
     const accepted = files.slice(0, remaining);
-    const total = state.mediaQueue.reduce((sum, item) => sum + Number(item.bytes || 0), 0) + accepted.reduce((sum, file) => sum + file.size, 0);
+    const total = state.mediaQueue.reduce((sum, item) => sum + Number(item.bytes || 0), 0) - Number(replacing?.bytes || 0) + accepted.reduce((sum, file) => sum + file.size, 0);
     if (total > MAX_MEDIA_BYTES) { notifications.toast('Суммарный размер очереди превышает 250 МБ. Разделите загрузку на несколько сохранений.', 'error', 0); return; }
     for (const file of accepted) {
       const dimensions = await imageDimensions(file);
-      state.mediaQueue.push({
+      if (state.activeMedia !== active || state.mediaQueueConflict || state.mediaConfirmInFlight || state.mediaScheduler?.isRunning()) return;
+      const next = {
         clientId: `media-${crypto.randomUUID()}`,
-        originalIndex: state.mediaQueue.length,
+        originalIndex: replacing?.originalIndex ?? state.mediaQueue.length,
         file,
         name: file.name,
         type: file.type,
         bytes: file.size,
         width: dimensions.width,
         height: dimensions.height,
-        alt: '', caption: '', role: 'gallery', roles: ['gallery'], originalRoles: ['gallery'], roleChanged: false,
+        alt: replacing?.alt || '', caption: replacing?.caption || '', role: replacing?.role || 'gallery',
+        roles: replacing ? [...mediaItemRoles(replacing)] : ['gallery'], originalRoles: replacing?.originalRoles || ['gallery'],
+        roleChanged: Boolean(replacing?.roleChanged),
         status: 'waiting', error: preflightMedia(file), canonicalPath: '', lease: null
-      });
+      };
+      if (!replacing) state.mediaQueue.push(next);
+      else {
+        const index = state.mediaQueue.indexOf(replacing);
+        if (index < 0) return;
+        state.mediaQueue.splice(index, 1, next);
+        notifications.announce(`Фотография ${index + 1} заменена. Проверьте подпись и описание.`);
+      }
     }
     if (files.length > accepted.length) notifications.toast('Добавлены первые 50 файлов. Остальные не попали в очередь.', 'warning');
     refreshMediaQueueDirty();
@@ -5021,12 +5033,12 @@ export async function startVisualEditor() {
   function mediaRoleOptions(binding, record) {
     const current = getAtPath(record.history.snapshot().value, binding.fieldPath);
     const options = [];
-    if (binding.multiple !== false || Array.isArray(current)) options.push(['gallery', 'В опубликованную галерею']);
+    if (binding.multiple !== false || Array.isArray(current)) options.push(['gallery', 'В галерее']);
     else options.push(['gallery', 'Основное фото']);
     if (binding.coverPath) options.push(['cover', record.collection === 'projects' ? 'Обложка списка' : 'Обложка']);
-    if (binding.heroPath) options.push(['hero', 'Hero страницы']);
+    if (binding.heroPath) options.push(['hero', 'Первый экран']);
     if (binding.archivePath && binding.archivePath !== binding.coverPath) options.push(['archive', 'Обложка архива']);
-    if (binding.multiple !== false || record.collection === 'projects') options.push(['excluded', 'Оставить в исходниках, не публиковать']);
+    if (binding.multiple !== false || record.collection === 'projects') options.push(['excluded', 'Только в исходниках']);
     return [...new Map(options.map((option) => [option[0], option])).values()];
   }
 
@@ -5094,7 +5106,7 @@ export async function startVisualEditor() {
     // A progress/reorder repaint must not revoke URLs whose image requests are
     // still decoding. Keep one URL per File until it leaves the queue/dialog.
     revokeMediaUrls(new Set(state.mediaQueue.map((item) => item.file).filter(Boolean)));
-    const conflictLocked = Boolean(state.mediaQueueConflict);
+    const conflictLocked = Boolean(state.mediaQueueConflict || state.mediaConfirmInFlight || state.mediaScheduler?.isRunning());
     if (state.mediaQueueConflict) {
       const warning = document.createElement('div');
       warning.className = 've-field-error';
@@ -5176,6 +5188,13 @@ export async function startVisualEditor() {
     for (const type of ['dragleave', 'drop']) dropzone.addEventListener(type, (event) => { event.preventDefault(); delete dropzone.dataset.over; });
     dropzone.addEventListener('drop', (event) => { if (!conflictLocked) void addMediaFiles(event.dataTransfer?.files || []); });
     mediaBody.append(picker, dropzone);
+    if (state.mediaQueue.length) {
+      const help = document.createElement('p');
+      help.className = 've-field-hint';
+      help.style.marginTop = '10px';
+      help.textContent = 'Для замены нажмите на фото. Чтобы изменить порядок, перетащите номер или выделите его и нажмите Alt со стрелкой вверх или вниз.';
+      mediaBody.append(help);
+    }
     const queue = document.createElement('div');
     queue.className = 've-media-queue';
     state.mediaQueue.forEach((item, index) => {
@@ -5205,7 +5224,17 @@ export async function startVisualEditor() {
         const clientId = event.dataTransfer.getData('text/plain');
         moveMedia(state.mediaQueue.findIndex((entry) => entry.clientId === clientId), index);
       });
-      const thumb = document.createElement('span');
+      const thumb = document.createElement('button');
+      thumb.type = 'button';
+      thumb.disabled = conflictLocked || state.mediaConfirmInFlight || Boolean(state.mediaScheduler?.isRunning());
+      thumb.setAttribute('aria-label', `Заменить фотографию ${index + 1}`);
+      thumb.addEventListener('click', () => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = picker.accept;
+        input.addEventListener('change', () => void addMediaFiles(input.files || [], item), { once: true });
+        input.click();
+      });
       thumb.className = 've-media-row__thumb';
       if (item.file && item.width && item.height) {
         const objectUrl = state.mediaObjectUrls.get(item.file) || URL.createObjectURL(item.file);
@@ -5225,12 +5254,13 @@ export async function startVisualEditor() {
       const copy = document.createElement('div');
       copy.className = 've-media-row__copy';
       const privateMetadata = item.lease?.validation?.privateMetadata || item.privateMetadata;
-      copy.innerHTML = `<strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.width && item.height ? `${item.width} × ${item.height} · ` : '')}${humanBytes(item.bytes)}</small>${item.error ? `<small style="color:#b8473e">${escapeHtml(item.error)}</small>` : ''}${privateMetadata?.detected ? '<small class="ve-media-row__privacy">Найдены приватные метаданные — в публичной копии они удалены</small>' : ''}`;
+      const name = /^[a-f0-9]{64}\./iu.test(item.name) ? `Фотография ${index + 1}` : item.name;
+      copy.innerHTML = `<strong title="${escapeHtml(item.name)}">${escapeHtml(name)}</strong><small>${escapeHtml(item.width && item.height ? `${item.width} × ${item.height} · ` : '')}${item.bytes ? humanBytes(item.bytes) : 'Сохранена на компьютере'}</small>${privateMetadata?.detected ? '<small class="ve-media-row__privacy">Найдены приватные метаданные — в публичной копии они удалены</small>' : ''}`;
       const textFields = document.createElement('span');
       textFields.className = 've-media-row__text-fields';
       const alt = document.createElement('input');
       alt.value = item.alt || '';
-      alt.placeholder = 'Alt — что изображено';
+      alt.placeholder = 'Что на фото';
       alt.setAttribute('aria-label', `Alt фотографии ${index + 1}`);
       alt.disabled = conflictLocked;
       alt.addEventListener('input', () => { item.alt = alt.value; refreshMediaQueueDirty(); void persistMediaQueue(); });
@@ -5314,14 +5344,17 @@ export async function startVisualEditor() {
     mediaBody.append(queue);
     const actions = document.createElement('div');
     actions.className = 've-media-actions';
-    actions.innerHTML = `<span class="ve-media-actions__summary">${state.mediaQueue.length} из 50 · ${humanBytes(state.mediaQueue.reduce((sum, item) => sum + item.bytes, 0))}</span>`;
+    const bytes = state.mediaQueue.reduce((sum, item) => sum + (!item.lease && !item.existing ? item.bytes : 0), 0);
+    const failures = state.mediaQueue.filter(item => canRetryMedia(item) || item.error).length;
+    actions.innerHTML = `<span class="ve-media-actions__summary" role="status">${state.mediaQueue.length} из 50${bytes ? ` · к загрузке ${humanBytes(bytes)}` : ''}${failures ? ` · требуют внимания: ${failures}` : ''}</span>`;
     const actionGroup = document.createElement('div');
     actionGroup.className = 've-publish-step__actions';
     const reverse = document.createElement('button');
     reverse.type = 'button'; reverse.className = 've-button'; reverse.textContent = 'Обратный порядок'; reverse.disabled = conflictLocked || state.mediaQueue.length < 2;
     reverse.addEventListener('click', () => { state.mediaQueue.reverse(); refreshMediaQueueDirty(); void persistMediaQueue(); renderMediaQueue(); });
     const retry = document.createElement('button');
-    retry.type = 'button'; retry.className = 've-button'; retry.textContent = 'Повторить ошибки'; retry.disabled = conflictLocked || !state.mediaQueue.some((item) => item.status === 'error');
+    retry.type = 'button'; retry.className = 've-button'; retry.textContent = 'Повторить незавершённые загрузки'; retry.disabled = conflictLocked || !state.mediaQueue.some(canRetryMedia);
+    retry.hidden = retry.disabled;
     retry.addEventListener('click', () => void retryFailedMedia());
     const cancel = document.createElement('button');
     cancel.type = 'button'; cancel.className = 've-button'; cancel.textContent = 'Отменить загрузку'; cancel.hidden = !state.mediaScheduler?.isRunning();
@@ -5333,7 +5366,7 @@ export async function startVisualEditor() {
     reset.addEventListener('click', () => void resetMediaQueueToCurrent());
     actionGroup.append(reverse, retry, cancel, reset);
     actions.append(actionGroup);
-    mediaBody.append(actions);
+    mediaBody.insertBefore(actions, queue);
     const actionable = state.mediaInitialCount > 0 || state.mediaQueue.some((item) => item.existing || (!item.error && !mediaItemRoles(item).includes('excluded')));
     mediaConfirm.disabled = state.mediaConfirmInFlight || !actionable || !state.mediaQueueDirty || state.mediaScheduler?.isRunning() || Boolean(state.mediaQueueConflict);
     mediaConfirm.textContent = state.mediaScheduler?.isRunning() ? 'Проверяем и загружаем…' : `Применить очередь (${state.mediaQueue.filter((item) => !item.error && !mediaItemRoles(item).includes('excluded')).length})`;
@@ -5534,18 +5567,47 @@ export async function startVisualEditor() {
     });
     const scheduled = state.mediaScheduler.start(items.map((item, index) => ({ ...item, originalIndex: index })));
     syncMediaQueueState();
-    return scheduled.finally(syncMediaQueueState);
+    const results = await scheduled.finally(syncMediaQueueState);
+    // Aborting a request does not prove that the local server discarded the
+    // file. Preserve the queue until the owner explicitly resumes it.
+    return results.some((item) => item.status === 'cancelled');
   }
 
+  const canRetryMedia = (item) => item.file && !item.lease && ['error', 'cancelled'].includes(item.status);
+
   async function retryFailedMedia() {
-    if (!state.mediaScheduler) {
-      const failed = state.mediaQueue.filter((item) => item.status === 'error' && item.file);
-      failed.forEach((item) => { item.error = ''; item.status = 'waiting'; });
-      if (failed.length) await stageMediaItems(failed);
-      return;
+    if (state.mediaScheduler?.isRunning() || state.mediaConfirmInFlight || state.mediaQueueConflict) return;
+    const failed = state.mediaQueue.filter(canRetryMedia);
+    if (!failed.length) return;
+    state.mediaConfirmInFlight = true;
+    renderMediaQueue();
+    try {
+      if (failed.some((item) => item.status === 'cancelled')) {
+        const batch = await api.stagedBatch(state.mediaBatchId);
+        const saved = new Map((batch.items || []).map((lease) => [lease.clientId, lease]));
+        for (const item of failed) {
+          const lease = saved.get(item.clientId);
+          if (!lease) continue;
+          item.lease = lease;
+          item.canonicalPath = lease.canonicalPath;
+          item.status = lease.reused ? 'reused' : 'uploaded';
+          item.error = '';
+        }
+      }
+      // Rebuild from current rows: a failed photo may have been replaced
+      // or removed since the original scheduler was created.
+      const pending = failed.filter(canRetryMedia);
+      if (pending.length) await stageMediaItems(pending);
+      refreshMediaQueueDirty();
+      await persistMediaQueue();
+    } catch (error) {
+      notifications.toast(`Очередь сохранена. Повторите загрузку после восстановления связи. ${error.message}`, 'error');
+    } finally {
+      // The scheduler's last progress event fires while isRunning is still true.
+      state.mediaConfirmInFlight = false;
+      syncMediaQueueState();
+      if (state.activeMedia) renderMediaQueue();
     }
-    state.mediaQueue.filter((item) => item.status === 'error').forEach((item) => { item.error = ''; });
-    await state.mediaScheduler.retryFailed();
   }
 
   async function confirmMedia() {
@@ -5568,7 +5630,15 @@ export async function startVisualEditor() {
     if (state.mediaQueueConflict || !refreshMediaQueueDirty()) return;
     const uploadItems = state.mediaQueue.filter((item) => item.file && !item.lease && !item.error && !mediaItemRoles(item).includes('excluded'));
     try {
-      if (uploadItems.length) await stageMediaItems(uploadItems);
+      if (state.mediaQueue.some(canRetryMedia)) {
+        notifications.toast('Повторите незавершённые загрузки или замените файлы с ошибками.', 'warning');
+        return;
+      }
+      if (uploadItems.length && await stageMediaItems(uploadItems)) {
+        await persistMediaQueue();
+        notifications.toast('Загрузка остановлена. Очередь сохранена, черновик не изменился.', 'warning');
+        return;
+      }
       const stagedBaselineFingerprint = mediaQueueFingerprint(existingMediaQueue(active.binding, active.record));
       if (state.remoteConflicts.has(activeKey) || stagedBaselineFingerprint !== state.mediaInitialFingerprint) {
         state.mediaQueueConflict = {
@@ -5584,7 +5654,7 @@ export async function startVisualEditor() {
       if (state.mediaQueueConflict) return;
       const failed = state.mediaQueue.filter((item) => item.status === 'error' || item.error);
       if (failed.length) {
-        notifications.toast(`${failed.length} файлов требуют внимания. Успешные элементы сохранены в очереди; повторите только ошибки.`, 'error', 0);
+        notifications.toast(`Файлов с ошибкой: ${failed.length}. Повторите незавершённые загрузки или замените эти файлы.`, 'error');
         renderMediaQueue();
         return;
       }
@@ -5937,7 +6007,7 @@ export async function startVisualEditor() {
   }));
   for (const button of root.querySelectorAll('[data-dialog-close]')) button.addEventListener('click', () => {
     const dialog = button.closest('dialog');
-    if (dialog === mediaDialog && (state.mediaScheduler?.isRunning() || state.mediaConflictResolutionInFlight)) {
+    if (dialog === mediaDialog && (state.mediaScheduler?.isRunning() || state.mediaConfirmInFlight || state.mediaConflictResolutionInFlight)) {
       notifications.toast(state.mediaConflictResolutionInFlight
         ? 'Дождитесь завершения выбора версии очереди фотографий.'
         : 'Дождитесь завершения текущих файлов или нажмите «Отменить загрузку» внутри очереди.', 'warning');
@@ -5989,7 +6059,7 @@ export async function startVisualEditor() {
   });
   mediaConfirm.addEventListener('click', () => void confirmMedia());
   mediaDialog.addEventListener('cancel', (event) => {
-    if (state.mediaScheduler?.isRunning() || state.mediaConflictResolutionInFlight) event.preventDefault();
+    if (state.mediaScheduler?.isRunning() || state.mediaConfirmInFlight || state.mediaConflictResolutionInFlight) event.preventDefault();
   });
   mediaDialog.addEventListener('close', () => {
     if (state.mediaConflictResolutionInFlight) {

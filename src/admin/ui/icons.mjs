@@ -1,5 +1,7 @@
 import { element } from './dom.mjs';
 
+const namespace = 'http://www.w3.org/2000/svg';
+
 const PATHS = Object.freeze({
   overview: ['M3 11.5 12 4l9 7.5', 'M5.5 10v10h13V10', 'M9 20v-6h6v6'],
   pages: ['M6 3h8l4 4v14H6z', 'M14 3v5h5', 'M9 12h6', 'M9 16h6'],
@@ -25,6 +27,8 @@ const PATHS = Object.freeze({
   arrowLeft: ['m15 18-6-6 6-6'],
   arrowUp: ['m18 15-6-6-6 6'],
   arrowDown: ['m6 9 6 6 6-6'],
+  moveFirst: ['M5 5h14', 'm6 16 6-6 6 6', 'M12 10v10'],
+  moveLast: ['M5 19h14', 'm6 8 6 6 6-6', 'M12 14V4'],
   trash: ['M4 7h16', 'M9 7V4h6v3', 'M7 7l1 14h8l1-14', 'M10 11v6', 'M14 11v6'],
   upload: ['M12 16V4', 'm7 9 5-5 5 5', 'M5 15v5h14v-5'],
   image: ['M4 5h16v14H4z', 'm6 14 3-3 5 5', 'm14 12 2-2 4 4'],
@@ -39,8 +43,11 @@ const PATHS = Object.freeze({
 
 export function icon(name, { label = '', className = '' } = {}) {
   const svg = element('svg', {
+    namespace,
     className,
     attrs: {
+      width: 20,
+      height: 20,
       viewBox: '0 0 24 24',
       fill: 'none',
       stroke: 'currentColor',
@@ -51,9 +58,9 @@ export function icon(name, { label = '', className = '' } = {}) {
       role: label ? 'img' : null
     }
   });
-  if (label) svg.append(element('title', { text: label }));
+  if (label) svg.append(element('title', { namespace, text: label }));
   for (const definition of PATHS[name] ?? PATHS.info) {
-    svg.append(element('path', { attrs: { d: definition } }));
+    svg.append(element('path', { namespace, attrs: { d: definition } }));
   }
   return svg;
 }

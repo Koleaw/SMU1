@@ -152,6 +152,9 @@ a { color: var(--admin-green-800); }
 .admin-entity-list__body { display: grid; padding: 8px; }
 .admin-record-row { min-width: 0; display: grid; grid-template-columns: 48px minmax(0, 1fr) 20px; align-items: center; gap: 10px; border: 1px solid transparent; border-radius: var(--admin-radius); background: transparent; padding: 10px; text-align: left; cursor: pointer; }
 .admin-record-row:hover { background: var(--admin-surface-muted); }
+#adminMediaDialog .admin-record-row { grid-template-columns: 48px minmax(0, 1fr) auto; cursor: grab; }
+#adminMediaDialog .admin-record-row .admin-badge { white-space: normal; }
+#adminMediaDialog .admin-record-row .admin-btn { white-space: nowrap; }
 .admin-record-row[aria-current="true"] { border-color: var(--admin-green-700); background: var(--admin-green-50); }
 .admin-record-row__thumb { width: 48px; height: 48px; overflow: hidden; display: grid; place-items: center; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface-strong); color: var(--admin-text-muted); }
 .admin-record-row__thumb img { width: 100%; height: 100%; object-fit: cover; }
