@@ -1,4 +1,5 @@
 ---
+import {getCollection} from 'astro:content';
 import CatalogV2Layout from '../v2/CatalogV2Layout.astro';
 import {adminBinding,adminDisposition} from '../../admin/bindings/adminBinding';
 import {withBase} from '../../utils/withBase';
@@ -7,6 +8,7 @@ import settings from '../../content/site-settings/global.json';
 import {toolContacts} from '../../tools/core/contact.mjs';
 import '../../styles/tools.css';
 const {tool}=Astro.props;
+const toolNames=Object.fromEntries((await getCollection('tools')).map(({data})=>[data.id,data.title]));
 const path=`/instrumenty/${tool.id}/`;
 const hasScaledDiagram=tool.id!=='maf';
 const contact=toolContacts[tool.id as keyof typeof toolContacts];
@@ -16,28 +18,72 @@ const fixed=adminDisposition(Astro.url,{kind:'template-fixed',reason:'Интер
 <CatalogV2Layout title={tool.seoTitle} description={tool.description} canonicalPath={path} currentPath={path} contactHref="#tool-contact" headerCtaLabel="Обсудить задачу" mobileCtaLabel="Обсудить задачу" headerCtaBinding={fixed} headerMobileCtaBinding={fixed} mobileCtaBinding={fixed} rootClass="tools-page">
   <div class="tools-container">
     <nav class="tool-breadcrumb" aria-label="Хлебные крошки" {...fixed}><a href={withBase('/')}>Главная</a><span>/</span><a href={withBase('/instrumenty/')}>Инструменты</a></nav>
-    <header class="tool-heading"><p class="tool-kicker" {...fixed}>СМУ-1 · Практика строительства</p><h1 {...binding('title')}>{tool.title}</h1><p {...binding('description')}>{tool.description}</p></header>
+    <header class="tool-heading"><h1 {...binding('title')}>{tool.title}</h1><p {...binding('description')}>{tool.description}</p></header>
     <section class="tool-app ym-hide-content" data-tool-app data-tool-id={tool.id} data-base={withBase('/')} data-public-base={new URL(withBase('/'),Astro.site).href} aria-label={tool.title} {...fixed}>
-      <script is:inline type="application/json" data-tool-content set:html={safeInlineJson({...tool,contact:{email:settings.email,phone:settings.phonePrimary}})} />
-      <div class="tool-toolbar"><label class="tool-project-name">Название расчёта<input class="ym-disable-keys" data-project-name type="text" maxlength="120" value="" /></label><div class="tool-toolbar-actions"><button type="button" class="tool-button" data-action="new">Новый расчёт</button><button type="button" class="tool-button" data-action="example">Открыть пример</button><button type="button" class="tool-button" data-action="folder">Мои расчёты</button></div></div>
-      <p class="tool-save" data-save-status role="status">Загрузка инструмента…</p>
-      <p class="tool-demo" data-demo hidden>Демонстрационные данные. Для своей задачи нажмите «Новый расчёт».</p>
+      <script is:inline type="application/json" data-tool-content set:html={safeInlineJson({...tool,toolNames,contact:{email:settings.email,phone:settings.phonePrimary}})} />
+      <div class="tool-toolbar"><label class="tool-project-name">Название расчёта<input class="ym-disable-keys" data-project-name type="text" maxlength="120" value="" /></label><div class="tool-toolbar-actions"><button type="button" class="tool-button" data-action="new">Новый расчёт</button><button type="button" class="tool-button" data-action="example">Открыть пример</button><button type="button" class="tool-button" data-action="folder" aria-expanded="false" aria-controls="tool-folder">Мои расчёты</button></div></div>
+      <div class="tool-status">
+        <p class="tool-save" data-save-status role="status">Загрузка инструмента…</p>
+        <p class="tool-demo" data-demo hidden>Пример. Замените данные или нажмите «Новый расчёт».</p>
+      </div>
       <p class="tool-history" data-history hidden></p>
       <p class="tool-error" id="tool-input-error" data-error role="alert" tabindex="-1" hidden></p>
-      <div class="tool-row-undo" data-row-undo hidden><span>Позиция удалена.</span><button type="button" class="tool-button" data-action="undo-row">Отменить удаление позиции</button></div>
-      <div class="tool-folder" data-folder hidden></div>
-      <nav class="tool-tabs" aria-label="Рабочие области"><button type="button" data-action="tab" data-tab="data" aria-pressed="true">Данные</button><button type="button" data-action="tab" data-tab="diagram" aria-pressed="false">{hasScaledDiagram?'Схема':'Ведомость'}</button><button type="button" data-action="tab" data-tab="result" aria-pressed="false">Результат</button></nav>
-      <div class="tool-workspace" data-active-tab="data">
-        <section class="tool-input-panel" data-panel="data"><h2 class="tool-panel-title">Исходные данные</h2><form data-tool-form novalidate><div data-fields></div><div class="tool-calculate"><button class="tool-button tool-primary" type="submit">Рассчитать</button><button class="tool-button" type="button" data-action="cancel" hidden>Отменить расчёт</button></div></form></section>
-        <section class="tool-visual-panel" data-panel="diagram"><div class="tool-panel-heading" style="flex-wrap:wrap"><h2 class="tool-panel-title">{hasScaledDiagram?'Схема':'Ведомость'}</h2><div class="tool-row-actions" style="display:flex;flex-wrap:wrap;gap:6px;margin:0"><button type="button" class="tool-button" data-action="zoom" hidden={!hasScaledDiagram} aria-label="Увеличить схему в два раза">Увеличить</button><button type="button" class="tool-button" data-action="fit">{hasScaledDiagram?'Показать целиком':'К началу ведомости'}</button></div></div><div data-diagram class="tool-diagram" tabindex="0" aria-label={hasScaledDiagram?'Схема расчёта; увеличенную схему можно прокручивать стрелками':'Предпросмотр ведомости изделий'}></div><p class="tool-hint">{hasScaledDiagram?'Схема поясняет расчёт. Выберите поле, чтобы выделить соответствующий размер.':'Фото и опубликованные характеристики показаны рядом с пожеланиями заказчика. Масштабная расстановка не выполняется.'}</p></section>
-        <section class="tool-result-panel" data-panel="result"><h2 class="tool-panel-title">Результат</h2><div data-summary class="tool-summary" aria-live="polite"></div><div data-notes class="tool-notes"></div><div data-extra></div><details class="tool-details"><summary>Полная ведомость</summary><div data-result-table></div></details></section>
+      <div class="tool-folder" id="tool-folder" data-folder hidden></div>
+      <div class="tool-stage">
+        <nav class="tool-tabs" aria-label="Рабочие области"><button type="button" data-action="tab" data-tab="data" aria-pressed="true">Данные</button><button type="button" data-action="tab" data-tab="diagram" aria-pressed="false">{hasScaledDiagram?'Схема':'Ведомость'}</button><button type="button" data-action="tab" data-tab="result" aria-pressed="false">Результат</button></nav>
+        <div class="tool-workspace" data-active-tab="data">
+          <section class="tool-input-panel" data-panel="data">
+            <h2 class="tool-panel-title">Исходные данные</h2>
+            <div class="tool-row-undo" data-row-undo hidden><span>Позиция удалена.</span><button type="button" class="tool-button" data-action="undo-row">Отменить удаление позиции</button></div>
+            <form data-tool-form novalidate><div data-fields></div><div class="tool-calculate"><button class="tool-button tool-primary" type="submit">Рассчитать</button><button class="tool-button" type="button" data-action="cancel" hidden>Отменить расчёт</button></div></form>
+          </section>
+          <section class="tool-visual-panel" data-panel="diagram"><div class="tool-panel-heading"><h2 class="tool-panel-title">{hasScaledDiagram?'Схема':'Ведомость'}</h2><div class="tool-row-actions"><button type="button" class="tool-button" data-action="zoom" hidden={!hasScaledDiagram} aria-label="Увеличить схему в два раза">Увеличить</button><button type="button" class="tool-button" data-action="fit">{hasScaledDiagram?'Показать целиком':'К списку изделий'}</button></div></div><div data-diagram class="tool-diagram" tabindex="0" aria-label={hasScaledDiagram?'Схема расчёта; увеличенную схему можно прокручивать стрелками':'Предпросмотр ведомости изделий'}></div>{hasScaledDiagram&&<p class="tool-hint">Выберите поле с размером, чтобы подсветить его на схеме.</p>}</section>
+          <section class="tool-result-panel" data-panel="result">
+            <div class="tool-panel-heading">
+              <h2 class="tool-panel-title" tabindex="-1">Результат</h2>
+              <a class="tool-jump" href="#tool-contact">Обсудить с СМУ-1</a>
+            </div>
+            <p class="tool-hint" data-result-message hidden></p>
+            <div data-summary class="tool-summary" aria-live="polite"></div>
+            <div data-notes class="tool-notes"></div>
+            <div data-extra></div>
+            <details class="tool-details"><summary>Полная ведомость</summary><div data-result-table></div></details>
+          </section>
+        </div>
       </div>
-      <section class="tool-export"><h2>Сохранить и передать</h2><div class="tool-export-actions"><button type="button" class="tool-button" data-action="project-export">Файл проекта</button><button type="button" class="tool-button" data-action="import">Импорт проекта</button><button type="button" class="tool-button" data-action="csv" data-needs-result>Скачать CSV</button><button type="button" class="tool-button" data-action="print" data-needs-result>Печать / сохранить в PDF</button></div><input type="file" accept=".json,application/json" data-import-file hidden/><p class="tool-hint">Без регистрации и телефона. Расчёты хранятся в этом браузере. Очистка данных браузера может удалить их. Для переноса с preview на другой домен выгрузите файл проекта.</p><p data-export-status role="status"></p></section>
-      <section class="tool-contact" id="tool-contact"><div><p class="tool-kicker">Обсудить задачу с СМУ-1</p><h2>{contact.title}</h2><p>{contact.description}</p></div><div class="tool-contact-actions"><button type="button" class="tool-button tool-primary" data-action="copy" data-needs-result>Скопировать запрос</button><a class="tool-button" href={`mailto:${settings.email}`} data-contact-link>Открыть почту</a><a class="tool-button" href={settings.telegram} target="_blank" rel="noopener noreferrer" data-contact-link>Открыть Telegram</a><a class="tool-service" href={withBase(tool.service.href)} data-service-link>{tool.service.label} →</a></div><p class="tool-hint">Открытие почты или Telegram не отправляет заявку. Отправьте подготовленный текст и файлы в выбранном приложении.</p></section>
+      <section class="tool-export">
+        <h2>Сохранить расчёт</h2>
+        <div class="tool-export-actions">
+          <button type="button" class="tool-button" data-action="print" data-needs-result>Печать или PDF</button>
+          <button type="button" class="tool-button" data-action="csv" data-needs-result>Скачать CSV</button>
+          <button type="button" class="tool-button" data-action="project-export">Скачать проект</button>
+          <button type="button" class="tool-button" data-action="import">Импорт проекта</button>
+        </div>
+        <input type="file" accept=".json,application/json" data-import-file hidden/>
+        <p class="tool-hint">Расчёты хранятся в этом браузере. Чтобы продолжить на другом устройстве или сохранить резервную копию, скачайте файл проекта.</p>
+        <p data-export-status role="status"></p>
+      </section>
+      <section class="tool-contact" id="tool-contact">
+        <div>
+          <h2>{contact.title}</h2>
+          <p>{contact.description}</p>
+          <a class="tool-service" href={withBase(tool.service.href)} data-service-link>{tool.service.label}</a>
+        </div>
+        <div>
+          <div class="tool-contact-actions">
+            <button type="button" class="tool-button tool-primary" data-action="copy" data-needs-result>Скопировать запрос</button>
+            <a href={`mailto:${settings.email}?subject=${encodeURIComponent(tool.title)}`} data-contact-link>{settings.email}</a>
+            <a href={settings.telegram} target="_blank" rel="noopener noreferrer" data-contact-link>Telegram</a>
+            <a href={`tel:${settings.phonePrimary.replace(/[^+\d]/g,'')}`} data-contact-link>{settings.phonePrimary}</a>
+          </div>
+          <div class="tool-copy-status" data-copy-status role="status"></div>
+          <p class="tool-hint">Вставьте текст расчёта в письмо или Telegram. Перед отправкой добавьте чертежи и другие файлы.</p>
+        </div>
+      </section>
       <noscript><p class="tool-error">Для вычислений необходим JavaScript. Методика и пример доступны ниже. Обсудить задачу: <a href={`mailto:${settings.email}`}>{settings.email}</a>, <a href={`tel:${settings.phonePrimary.replace(/[^+\d]/g,'')}`}>{settings.phonePrimary}</a>.</p></noscript>
     </section>
     <section class="tool-method" aria-labelledby="method-title">
-      <div><p class="tool-kicker" {...fixed}>Как устроен расчёт</p><h2 id="method-title" {...fixed}>Методика и ограничения</h2><p {...binding('audience')}>{tool.audience}</p><h3 {...fixed}>Что потребуется</h3><ul>{tool.inputs.map((s:string,i:number)=><li {...binding(`inputs[${i}]`)}>{s}</li>)}</ul></div>
+      <div><h2 id="method-title" {...fixed}>Методика и ограничения</h2><p {...binding('audience')}>{tool.audience}</p><h3 {...fixed}>Что потребуется</h3><ul>{tool.inputs.map((s:string,i:number)=><li {...binding(`inputs[${i}]`)}>{s}</li>)}</ul></div>
       <div><h3 {...fixed}>Пример</h3><p {...binding('exampleText')}>{tool.exampleText}</p><h3 {...fixed}>Расчёт</h3>{tool.methodology.map((s:string,i:number)=><p {...binding(`methodology[${i}]`)}>{s}</p>)}<h3 {...fixed}>Границы применения</h3><ul>{tool.limitations.map((s:string,i:number)=><li {...binding(`limitations[${i}]`)}>{s}</li>)}</ul>
       {tool.sources.length>0&&<><h3 {...fixed}>Источники</h3><ul>{tool.sources.map((s:{title:string,url:string},i:number)=><li><a href={s.url} {...binding(`sources[${i}].title`)} target="_blank" rel="noopener noreferrer">{s.title}</a></li>)}</ul></>}
       <p class="tool-hint" {...fixed}>В файле проекта сохраняются версия методики СМУ-1 и использованные коэффициенты. После изменения методики прежний расчёт можно пересчитать отдельной копией.</p></div>

@@ -20,6 +20,8 @@ async function init(){
   const root=document.querySelector('[data-tool-app]');if(!root||root.dataset.ready==='true')return;
   root.dataset.ready='true';const life=new AbortController(),on=(el,name,fn)=>el.addEventListener(name,fn,{signal:life.signal});
   const $=s=>root.querySelector(s),tool=root.dataset.toolId,base=root.dataset.base,content=JSON.parse($('[data-tool-content]').textContent);
+  // A local preview may be running on a different port from Astro's default.
+  if(new URL(root.dataset.publicBase).hostname==='localhost')root.dataset.publicBase=new URL(base,location.origin).href;
   let adapter;try{adapter=await loadAdapter(tool);}catch(error){$('[data-save-status]').textContent='Не удалось загрузить инструмент. Перезагрузите страницу.';console.error(error);return;}
   if(!root.isConnected)return;
   let projects=[],current,result=null,active='',timer,saveTimer,computeController,removed=null,removedRow=null,blockedStorage=false,folderOpen=false,started=false,reported=false,revision=0;
@@ -28,8 +30,10 @@ async function init(){
   const status=message=>$('[data-save-status]').textContent=message;
   try{projects=readProjects(localStorage);projects.forEach(p=>observed.set(p.id,projectState(p)));}catch{blockedStorage=true;status('Хранилище недоступно или повреждено. Расчёт работает; выгрузите файл проекта.');}
   const hashParams=new URLSearchParams(location.hash.slice(1)), requested=hashParams.get('project'),adding=tool==='maf'&&hashParams.has('add');
+  const exampleName=('Пример · '+content.title).slice(0,120);
+  const projectName=()=>content.title.slice(0,100)+' · '+new Date().toLocaleDateString('ru-RU');
   current=projects.find(p=>p.id===requested&&p.tool===tool)||projects.filter(p=>p.tool===tool).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0];
-  if(!current||adding&&current.demo){current=createProject(tool,adding?adapter.blank:adapter.example,`${adding?'Моя ведомость':'Пример'} · ${content.title}`,adapter.methodologyVersion,adapter.referenceVersions||{},!adding);projects.push(current);}
+  if(!current||adding&&current.demo){current=createProject(tool,adding?adapter.blank:adapter.example,adding?('Моя ведомость · '+content.title).slice(0,120):exampleName,adapter.methodologyVersion,adapter.referenceVersions||{},!adding);projects.push(current);}
   const historical=()=>current.imported || current.methodologyVersion!==adapter.methodologyVersion || JSON.stringify(current.referenceVersions)!==JSON.stringify(adapter.referenceVersions||{});
   const histories=new Map();
   const edits=()=>{if(!histories.has(current.id))histories.set(current.id,inputHistory(current.input));return histories.get(current.id);};
@@ -52,8 +56,8 @@ async function init(){
     }catch(error){status(`Не удалось сохранить на этом устройстве. ${error.message} Выгрузите файл проекта.`);}
   }
   function folder(){
-    const panel=$('[data-folder]');panel.hidden=!folderOpen;if(!folderOpen)return;
-    panel.innerHTML=`<h2>Мои расчёты · ${projects.length}/60</h2><p class="tool-hint">Каждый расчёт независим. Переименование доступно в поле над инструментом.</p>${button('all-export','Выгрузить всю папку')}${removed?button('undo-delete','Отменить удаление'):''}${projects.slice().sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).map(p=>`<div class="tool-folder-item"><div><p>${escape(p.name)}</p><small>${escape(p.tool)} · ${new Date(p.updatedAt).toLocaleDateString('ru-RU')}${p.demo?' · пример':''}</small></div><div class="tool-row-actions">${button('open-project','Открыть',`data-id="${escape(p.id)}"`)}${button('duplicate-project','Дублировать',`data-id="${escape(p.id)}"`)}${button('delete-project','Удалить',`data-id="${escape(p.id)}"`)}</div></div>`).join('')}`;
+    const panel=$('[data-folder]');$('[data-action="folder"]').setAttribute('aria-expanded',String(folderOpen));panel.hidden=!folderOpen;if(!folderOpen)return;
+    panel.innerHTML=`<h2>Мои расчёты · ${projects.length}/60</h2><p class="tool-hint">Каждый расчёт независим. Переименование доступно в поле над инструментом.</p>${button('all-export','Выгрузить всю папку')}${removed?button('undo-delete','Отменить удаление'):''}${projects.slice().sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).map(p=>`<div class="tool-folder-item"><div><p>${escape(p.name)}</p><small>${escape(content.toolNames[p.tool] || p.tool)} · ${new Date(p.updatedAt).toLocaleDateString('ru-RU')}${p.demo?' · пример':''}</small></div><div class="tool-row-actions">${button('open-project','Открыть',`data-id="${escape(p.id)}"`)}${button('duplicate-project','Дублировать',`data-id="${escape(p.id)}"`)}${button('delete-project','Удалить',`data-id="${escape(p.id)}"`)}</div></div>`).join('')}`;
   }
   function renderForm(){
     const focused=document.activeElement?.dataset?.field;
@@ -66,13 +70,26 @@ async function init(){
     historyButtons();
   }
   function tab(name){$('[data-active-tab]').dataset.activeTab=name;root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===name)));}
+  function revealPanel(name){
+    tab(name);
+    const panel=$(`[data-panel="${name}"]`);
+    if(name==='result')panel.querySelector('h2').focus({preventScroll:true});
+    panel.scrollIntoView({block:'start',behavior:'instant'});
+  }
   function clearResult(message='Введите исходные данные для расчёта.'){
     document.querySelector('.tool-print')?.remove();
+    $('[data-copy-status]').replaceChildren();
+    $('[data-result-message]').textContent=message;
+    $('[data-result-message]').hidden=false;
+    $('.tool-details').hidden=true;
     result=null;$('[data-action="zoom"]').hidden=true;$('[data-error]').hidden=true;root.querySelectorAll('[aria-invalid]').forEach(el=>{el.removeAttribute('aria-invalid');el.removeAttribute('aria-describedby');});$('[data-summary]').innerHTML='';$('[data-result-table]').innerHTML='';$('[data-extra]').innerHTML='';$('[data-notes]').innerHTML='';$('[data-diagram]').innerHTML=`<p class="tool-empty">${escape(message)}</p>`;root.querySelectorAll('[data-needs-result]').forEach(b=>b.disabled=true);
   }
   function renderResult(){
     document.querySelector('.tool-print')?.remove();
     $('[data-error]').hidden=true;
+    $('[data-copy-status]').replaceChildren();
+    $('[data-result-message]').hidden=true;
+    $('.tool-details').hidden=false;
     $('[data-summary]').innerHTML=result.summary.map(s=>`<dl class="tool-metric"><dt>${escape(s.label)}</dt><dd>${escape(format(s.value))} <small>${escape(s.unit||'')}</small></dd></dl>`).join('');
     $('[data-notes]').innerHTML=(result.warnings||result.notes||[]).map(s=>`<p>${escape(s)}</p>`).join('');
     $('[data-result-table]').innerHTML=table(result,{productLinks:tool==='maf'});
@@ -99,22 +116,49 @@ async function init(){
     }delete current.resultSnapshot;delete current.snapshotText;save();}
     finally{if(rev===revision)cancel.hidden=true;}
   }
-  function changed(key='',record=true){if(adapter.history&&record)edits().record(current.input,key);historyButtons();current.demo=false;delete current.resultSnapshot;delete current.snapshotText;$('[data-demo]').hidden=true;if(!started){started=true;event(tool,'start');}revision++;computeController?.abort();clearResult('Данные изменились. Проверяем расчёт…');clearTimeout(timer);clearTimeout(saveTimer);timer=setTimeout(compute,220);saveTimer=setTimeout(save,350);}
+  function changed(key='',record=true){
+    if(adapter.history&&record)edits().record(current.input,key);
+    historyButtons();
+    if(current.demo&&current.name===exampleName){
+      current.name=projectName();
+      $('[data-project-name]').value=current.name;
+    }
+    current.demo=false;
+    delete current.resultSnapshot;
+    delete current.snapshotText;
+    $('[data-demo]').hidden=true;
+    if(!started){started=true;event(tool,'start');}
+    revision++;
+    computeController?.abort();
+    clearResult('Данные изменились. Проверяем расчёт…');
+    clearTimeout(timer);
+    clearTimeout(saveTimer);
+    timer=setTimeout(compute,220);
+    saveTimer=setTimeout(save,350);
+  }
   function summaryText(includeRows=true){const block=t=>`${t.title||'Ведомость'}:\n${t.columns.map(c=>c.label).join(' | ')}\n${t.rows.map(r=>t.columns.map(c=>format(r[c.key])).join(' | ')).join('\n')}`;return `${content.title}\n${current.name}\nМетодика ${current.methodologyVersion}\n${result.summary.map(s=>`${s.label}: ${format(s.value)} ${s.unit||''}`).join('\n')}\n${(result.warnings||result.notes||[]).join('\n')}${includeRows?`\n\n${[result,...(result.extraTables||[])].map(block).join('\n\n')}`:''}`;}
   function switchProject(p){clearTimeout(timer);save();computeController?.abort();current=p;if(projects.some(saved=>saved.id===p.id))observed.set(p.id,projectState(p));history.replaceState(history.state,'',`${location.pathname}#project=${encodeURIComponent(p.id)}`);result=null;reported=false;started=false;renderForm();showHistory();folder();void compute();}
-  on(root,'input',e=>{const path=e.target.dataset.field;if(path){const before=adapter.history?clone(current.input):undefined;set(current.input,path,e.target.type==='checkbox'?e.target.checked:e.target.value);adapter.onInput?.(current.input,path,before);changed(e.target.tagName==='INPUT'&&e.target.type!=='checkbox'?path:'');}if(e.target.matches('[data-project-name]')){current.name=e.target.value.trim()||'Без названия';clearTimeout(saveTimer);saveTimer=setTimeout(()=>{save();folder();},350);}});
+  on(root,'input',e=>{const path=e.target.dataset.field;if(path){const before=adapter.history?clone(current.input):undefined;set(current.input,path,e.target.type==='checkbox'?e.target.checked:e.target.value);adapter.onInput?.(current.input,path,before);changed(e.target.tagName==='INPUT'&&e.target.type!=='checkbox'?path:'');}if(e.target.matches('[data-project-name]')){$('[data-copy-status]').replaceChildren();current.name=e.target.value.trim()||'Без названия';clearTimeout(saveTimer);saveTimer=setTimeout(()=>{save();folder();},350);}});
   on(root,'change',e=>{if(e.target.dataset.field){if(e.target.tagName==='SELECT'||e.target.type==='checkbox')renderForm();else adapter.refresh?.(current.input,root);}});
   on(root,'focusin',e=>{if(e.target.dataset.field){active=e.target.dataset.field;if(result)$('[data-diagram]').innerHTML=adapter.diagram(result,current.input,active,root);}});
-  on($('[data-tool-form]'),'submit',e=>{e.preventDefault();if(!started){started=true;event(tool,'start');}clearTimeout(timer);void compute().then(()=>{if(result)tab('result');else if(!$('[data-error]').hidden)$('[data-error]').focus();});});
+  on($('[data-tool-form]'),'submit',e=>{e.preventDefault();if(!started){started=true;event(tool,'start');}clearTimeout(timer);void compute().then(()=>{if(result)revealPanel('result');else if(!$('[data-error]').hidden)$('[data-error]').focus();});});
   on(root,'click',async e=>{
     const b=e.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;
     try{
-      if(action==='tab')tab(b.dataset.tab);
+      if(action==='tab')revealPanel(b.dataset.tab);
       else if(['history-undo','history-redo'].includes(action)&&adapter.history&&!historical()){const value=action==='history-undo'?edits().undo():edits().redo();if(value){current.input=value;removedRow=null;renderForm();changed('',false);}}
-      else if(action==='fit'){$('[data-diagram]').scrollTo({top:0,left:0});$('[data-diagram]').querySelectorAll('svg').forEach(s=>{s.style.width='100%';s.style.maxWidth='100%';});}
+      else if(action==='fit'){
+        const diagram=$('[data-diagram]');
+        diagram.scrollTo({top:0,left:0});
+        diagram.querySelectorAll('svg').forEach(s=>{s.style.width='100%';s.style.maxWidth='100%';});
+        if(tool==='maf'){
+          diagram.focus({preventScroll:true});
+          diagram.scrollIntoView({block:'start',behavior:'instant'});
+        }
+      }
       else if(action==='zoom'){$('[data-diagram]').querySelectorAll('svg').forEach(s=>{s.style.width='200%';s.style.maxWidth='none';});$('[data-diagram]').focus();}
       else if(action==='folder'){folderOpen=!folderOpen;folder();}
-      else if(action==='new'||action==='example'){if(projects.length>=60)throw new Error('В папке уже 60 расчётов. Выгрузите архив и удалите ненужные.');const demo=action==='example';switchProject(createProject(tool,demo?adapter.example:adapter.blank,demo?`Пример · ${content.title}`:`${content.title} · ${new Date().toLocaleDateString('ru-RU')}`,adapter.methodologyVersion,adapter.referenceVersions||{},demo));tab('data');}
+      else if(action==='new'||action==='example'){if(projects.length>=60)throw new Error('В папке уже 60 расчётов. Выгрузите архив и удалите ненужные.');const demo=action==='example';switchProject(createProject(tool,demo?adapter.example:adapter.blank,demo?exampleName:projectName(),adapter.methodologyVersion,adapter.referenceVersions||{},demo));tab('data');}
       else if(action==='open-project'){const p=projects.find(p=>p.id===b.dataset.id);if(p.tool===tool)switchProject(p);else location.href=`${base}instrumenty/${p.tool}/#project=${encodeURIComponent(p.id)}`;}
       else if(action==='duplicate-project'){if(projects.length>=60)throw new Error('В папке уже 60 расчётов.');const p=duplicateProject(projects.find(p=>p.id===b.dataset.id));projects.push(p);pendingNew.set(p.id,p);save();folder();if(p.tool===tool)switchProject(p);}
       else if(action==='delete-project'){const id=b.dataset.id;removed=projects.find(p=>p.id===id);deletedIds.add(id);pendingNew.delete(id);projects=projects.filter(p=>p.id!==id);if(current.id===id){clearTimeout(timer);clearTimeout(saveTimer);revision++;computeController?.abort();current=createProject(tool,adapter.blank,`Новый · ${content.title}`,adapter.methodologyVersion,adapter.referenceVersions||{});history.replaceState(history.state,'',location.pathname);renderForm();showHistory();clearResult();}$('[data-save-status]').textContent='Расчёт удалён. Можно отменить в папке.';if(!blockedStorage)writeProjects(localStorage,readProjects(localStorage).filter(p=>!deletedIds.has(p.id)));folder();}
@@ -131,7 +175,24 @@ async function init(){
       else if(action==='import')$('[data-import-file]').click();
       else if(action==='csv'&&result){download(`${tool}-vedomost.csv`,csv(result),'text/csv;charset=utf-8');event(tool,'export');exportStatus('CSV подготовлен: UTF-8, разделитель «;».');}
       else if(action==='print'&&result){const {printDocument}=await import('./core/print.mjs');await printDocument({current,result,content,adapter,root});event(tool,'export');exportStatus('Открыт системный диалог печати. Выберите принтер или «Сохранить в PDF».');}
-      else if(action==='copy'&&result){const message=summaryText()+'\n\n'+toolContacts[tool].request;try{await navigator.clipboard.writeText(message);exportStatus('Текст запроса скопирован. Вставьте его в письмо или Telegram.');}catch{const area=document.createElement('textarea');area.className='ym-disable-keys';area.value=message;area.setAttribute('aria-label','Текст запроса для копирования');$('[data-export-status]').replaceChildren(area);area.focus();area.select();}event(tool,'contact_start');}
+      else if(action==='copy'&&result){
+        const message=summaryText()+'\n\n'+toolContacts[tool].request;
+        const feedback=$('[data-copy-status]');
+        try{
+          await navigator.clipboard.writeText(message);
+          feedback.textContent='Текст запроса скопирован.';
+        }catch{
+          const area=document.createElement('textarea');
+          area.className='ym-disable-keys';
+          area.value=message;
+          area.readOnly=true;
+          area.setAttribute('aria-label','Текст запроса для копирования');
+          feedback.replaceChildren('Скопируйте выделенный текст вручную.',area);
+          area.focus();
+          area.select();
+        }
+        event(tool,'contact_start');
+      }
       else if(action==='to-metal'&&result&&adapter.toMetal){save();if(projects.length>=60)throw new Error('В папке уже 60 расчётов.');const metal=await loadAdapter('metal');const p=createProject('metal',adapter.toMetal(result),'Закупка из раскроя',metal.methodologyVersion,metal.referenceVersions||{});projects.push(p);pendingNew.set(p.id,p);if(blockedStorage)throw new Error('Хранилище недоступно. Выгрузите папку файлом проекта: закупка добавлена как отдельный расчёт.');writeProjects(localStorage,[...readProjects(localStorage),p]);pendingNew.delete(p.id);location.href=`${base}instrumenty/metal/#project=${encodeURIComponent(p.id)}`;}
       else if(adapter.action){const update=await adapter.action(action,{input:current.input,result,root,button:b,projects});if(update){renderForm();changed();}}
     }catch(error){exportStatus(error.message);}
