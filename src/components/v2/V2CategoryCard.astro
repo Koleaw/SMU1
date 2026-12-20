@@ -40,9 +40,7 @@ const productNoun = productCount % 10 === 1 && productCount % 100 !== 11
     ? cardCopy.productCountFew
     : cardCopy.productCountMany;
 const state = productCount > 0 ? 'products' : hasMedia ? 'sparse' : 'minimal';
-const mediaSizes = featured
-  ? '(max-width: 560px) calc(100vw - 32px), (max-width: 768px) calc(100vw - 40px), (max-width: 1240px) 66vw, 50vw'
-  : '(max-width: 560px) calc(100vw - 32px), (max-width: 768px) calc(50vw - 29px), (max-width: 1240px) 33vw, 25vw';
+const mediaSizes = '(max-width: 600px) calc(40vw - 18px), (max-width: 900px) calc(50vw - 28px), 32vw';
 const stateLabel = productCount > 0
   ? `${productCount} ${productNoun}`
   : hasMedia

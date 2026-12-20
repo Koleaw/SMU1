@@ -15,7 +15,9 @@ interface Props {
 }
 
 const { product, href, loading = 'lazy', related = false, gridCount = 4 } = Astro.props as Props;
-const mediaSizes = gridCount <= 3 ? `(max-width: 760px) calc(100vw - 32px), (max-width: 980px) 48vw, ${gridCount === 3 ? '32vw' : '48vw'}` : '(max-width: 760px) calc(100vw - 32px), (max-width: 1180px) 48vw, 24vw';
+const mediaSizes = gridCount === 1
+  ? '(max-width: 760px) calc(100vw - 32px), 48vw'
+  : `(max-width: 359px) calc(100vw - 32px), (max-width: 900px) calc(50vw - 24px), ${gridCount === 2 ? '48vw' : gridCount === 3 ? '32vw' : '(max-width: 1180px) 32vw, 24vw'}`;
 const primaryMaterial = Array.isArray(product.materials)
   ? product.materials.find((item) => typeof item === 'string' && item.trim())?.trim()
   : '';
