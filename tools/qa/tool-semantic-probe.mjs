@@ -1,6 +1,22 @@
 // Calculator controls mutate only disposable local browser projects. Native
 // print/file/clipboard/download operations have a separate document QA suite.
 import { exerciseFoundationGeometry } from './foundation-semantic-probe.mjs';
+
+// Serialized into the page. A valid summary alone can be left over from auto-calculation.
+// Enter must move focus and reveal the heading and first metric before any manual tab change.
+export function keyboardResultInView(doc) {
+  const panel = doc.querySelector('[data-tool-app] [data-active-tab="result"] [data-panel="result"]');
+  const heading = panel?.querySelector('h2[tabindex="-1"]');
+  const metric = panel?.querySelector('[data-summary] dl');
+  if (!heading || doc.activeElement !== heading || !metric) return false;
+  return [heading, metric].every(element => {
+    const { top, bottom, left, right, width, height } = element.getBoundingClientRect();
+    return width > 0 && height > 0 && top >= 0 && left >= 0
+      && bottom <= doc.documentElement.clientHeight && right <= doc.documentElement.clientWidth
+      && element.contains(doc.elementFromPoint(left + width / 2, top + height / 2));
+  });
+}
+
 export async function exerciseToolSemantics(browser, { requestedUrl } = {}) {
   const checks = [];
   const coveredActions = new Set();
@@ -88,6 +104,7 @@ export async function exerciseToolSemantics(browser, { requestedUrl } = {}) {
     }
     await click('[data-tool-form] button[type="submit"]', true);
     check('keyboard-compute', await waitFor(valid));
+    check('keyboard-result-focus-in-view', await waitFor(`(${keyboardResultInView})(document)`));
     await action('tab', true, '[data-tab="result"]');
     await click('.tool-details > summary', true);
     check('full-statement', await browser.evaluate(`document.querySelector('.tool-details').open && !!document.querySelector('[data-result-table] tbody tr')`));

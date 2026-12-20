@@ -184,6 +184,7 @@ const registerActions = async () => {
       return {
         id, key, ...target, target: element.target || '',
         download: element.hasAttribute('download'), inForm: Boolean(element.closest('form')),
+        toolResultHeading: element.tagName === 'H2' && element === document.querySelector('[data-tool-app] [data-panel="result"] h2[tabindex="-1"]'),
         toolAction: element.dataset.action || '', toolField: Boolean(element.dataset.field || element.matches('[data-project-name],[data-maf-search],[data-maf-category]')),
         formAction: element.formAction || element.closest('form')?.action || '', formMethod: element.formMethod || element.closest('form')?.method || '',
         visible: visible(element), disabled: Boolean(element.disabled || element.getAttribute('aria-disabled') === 'true'),
@@ -518,6 +519,7 @@ const exerciseCurrentSurface = async ({ requestedUrl, loadedLocation }) => {
         result.executionNote = 'Exercised by the public search semantic probe: query, result focus, clear, examples, pagination, close and Escape.';
       } else if (policy.policy === 'public-tool-semantic-coverage') {
         const covered = action.toolField || ['details', 'summary'].includes(action.tag)
+          || (action.toolResultHeading && toolSemantics?.checks.some(check => check.name === 'keyboard-result-focus-in-view' && check.passed))
           || ((action.dataActions || []).includes('data-diagram') && toolSemantics?.checks.some(check => check.name === 'keyboard-diagram-focus' && check.passed))
           || (action.tag === 'button' && action.type === 'submit')
           || toolSemantics?.coveredActions.includes(action.toolAction);
