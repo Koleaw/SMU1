@@ -1,34 +1,69 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evaluateResponsiveTypeScale, resolveCustomOrderHeadingSize, resolveSplitHubHeadingSize, resolveToolTypeScale } from '../migration/h2-responsive-type-scale.mjs';
+import { evaluateResponsiveTypeScale, resolveCustomOrderHeadingSize, resolveCatalogHeadingSize, resolvePageTypeScale, resolveToolTypeScale } from '../migration/h2-responsive-type-scale.mjs';
 
-test('split hub headings follow the accepted clamp including both ends and the 981px composition boundary', () => {
-  assert.equal(resolveSplitHubHeadingSize('section-hub', 980, 61.74), 61.74);
-  for (const [width, expected] of [
-    [981, 46], [1082, 46], [1083, 46.0275],
-    [1181, 50.1925], [1280, 54.4], [1440, 61.2],
-    [1694, 71.995], [1695, 72], [1920, 72]
-  ]) {
-    assert.ok(Math.abs(resolveSplitHubHeadingSize('section-hub', width, 96) - expected) < 1e-9, `width ${width}`);
-  }
-});
-
-test('split hub exception cannot change mobile headings or other route families', () => {
-  for (const [width, existing] of [[320, 44], [390, 46.8], [760, 52], [768, 58]]) {
-    assert.equal(resolveSplitHubHeadingSize('section-hub', width, existing), existing);
-  }
-  for (const routeKind of ['home', 'category', 'direction', 'company', 'custom-order', 'contacts', 'product-standard', 'product-premium', 'project-detail', 'career-detail', 'legal']) {
-    for (const width of [320, 981, 1440, 1920]) {
-      assert.equal(resolveSplitHubHeadingSize(routeKind, width, 88), 88, `${routeKind} at ${width}`);
+test('catalog headings follow the product and category layout on both sides of the phone breakpoint', () => {
+  for (const kind of ['section-hub', 'category', 'product-standard', 'product-premium']) {
+    for (const [width, expected] of [
+      [320, 32], [347, 32], [348, 32.016], [390, 35.88], [543, 49.956], [544, 50],
+      [760, 50], [761, 38], [950, 38], [951, 38.04], [980, 39.2], [981, 39.24],
+      [1181, 47.24], [1280, 51.2], [1440, 57.6], [1899, 75.96], [1900, 76], [1920, 76]
+    ]) {
+      assert.ok(Math.abs(resolveCatalogHeadingSize(kind, width, 96) - expected) < 1e-9, kind + ' at ' + width);
     }
   }
 });
+
+test('catalog scale cannot change service, project or company pages', () => {
+  for (const kind of ['home', 'direction', 'company', 'custom-order', 'contacts', 'project-detail', 'career-detail', 'legal']) {
+    for (const width of [320, 760, 981, 1440, 1920]) {
+      assert.equal(resolveCatalogHeadingSize(kind, width, 88), 88);
+    }
+  }
+});
+
+test('home title respects both the first-screen height and the short landscape layout', () => {
+  for (const [width, height, expected] of [
+    [320, 700, 33.28], [390, 844, 40.56], [812, 375, 42.224], [1440, 900, 100.8], [1920, 800, 96], [1920, 1080, 120]
+  ]) {
+    assert.ok(Math.abs(resolvePageTypeScale('home', { width, height }).h1 - expected) < 1e-9);
+  }
+});
+
+test('project title uses the measured column, never its computed font as an expected value', () => {
+  const scale = width => resolvePageTypeScale('project-detail', { width: 1440, height: 900 }, width);
+  assert.equal(scale(200).h1, 26);
+  assert.equal(scale(500).h1, 50.75);
+  assert.equal(scale(700).h1, 68);
+  assert.equal(scale(undefined), null);
+  assert.equal(evaluateResponsiveTypeScale(scale(500), { h1: { fontSize: 51.1 } }).ok, false);
+  assert.ok(Math.abs(resolvePageTypeScale('project-detail', { width: 390, height: 844 }).h1 - 32.565) < 1e-9);
+});
+
+test('commercial templates retain independent heading and lead sizes and reject drift', () => {
+  for (const [kind, h1, h2, lead] of [
+    ['direction', 74.16, 47.52, 21.6], ['company', 75.6, 46.8, 21.6],
+    ['contacts', 88, 44.64, 23.04], ['projects-archive', 66.24, 46.8, 19.44],
+    ['career-detail', 66.24, 46.8, 23.04], ['custom-order', 72, 46.8, 23.04],
+    ['product-premium', 57.6, 46.8, 21.6]
+  ]) {
+    const scale = resolvePageTypeScale(kind, { width: 1440, height: 900 });
+    const sample = { h1: { fontSize: h1 }, h2: { fontSize: h2 }, lead: { fontSize: lead } };
+    assert.equal(scale.tolerance, .25);
+    assert.ok(evaluateResponsiveTypeScale(scale, sample).ok, kind);
+    for (const key of Object.keys(sample)) {
+      const wrong = { ...sample, [key]: { fontSize: sample[key].fontSize + .26 } };
+      assert.equal(evaluateResponsiveTypeScale(scale, wrong).ok, false, kind + ' ' + key);
+    }
+  }
+});
+
 
 test('custom-order narrow desktop scale ends exactly at its composition boundaries', () => {
   for (const [width, expected] of [[1101, 67.161], [1181, 72.041], [1280, 78.08], [1311, 79.971], [1312, 80], [1320, 80]]) {
     assert.ok(Math.abs(resolveCustomOrderHeadingSize('custom-order', width, 88) - expected) < 1e-9, `width ${width}`);
   }
-  for (const [width, existing] of [[320, 44], [700, 52], [761, 46.421], [1100, 64], [1321, 88], [1920, 112]]) {
+  for (const [width, existing] of [[320, 44], [700, 52], [1321, 88], [1920, 112]]) {
     assert.equal(resolveCustomOrderHeadingSize('custom-order', width, existing), existing);
   }
 });
@@ -41,12 +76,12 @@ test('custom-order exception preserves hub and other families inside the narrow 
   }
 });
 
-test('custom-order 701–760px heading measure matches the new CSS while preserving both adjacent ranges', () => {
+test('custom-order 701–1100px heading measure spans the full stacked layout', () => {
   assert.equal(resolveCustomOrderHeadingSize('custom-order', 700, 52), 52);
-  for (const [width, expected] of [[701, 46], [754, 46], [755, 46.055], [760, 46.36]]) {
+  for (const [width, expected] of [[701, 46], [754, 46], [755, 46.055], [760, 46.36], [761, 46.421], [1100, 64]]) {
     assert.ok(Math.abs(resolveCustomOrderHeadingSize('custom-order', width, 52) - expected) < 1e-9, `width ${width}`);
   }
-  assert.equal(resolveCustomOrderHeadingSize('custom-order', 761, 46.421), 46.421);
+  assert.equal(resolveCustomOrderHeadingSize('custom-order', 1101, 88), 67.161);
 });
 
 test('tool and archive contracts cover all six audited widths and exact compact-scale boundaries', () => {

@@ -14,7 +14,7 @@ import {
   v2PathnameWithBase
 } from '../../src/utils/v2TransitionRouting.mjs';
 import { resolveBrowserFinalMountRequest } from './browser-final-base-path.mjs';
-import { evaluateResponsiveTypeScale, resolveCustomOrderHeadingSize, resolveSplitHubHeadingSize, resolveToolTypeScale } from './h2-responsive-type-scale.mjs';
+import { evaluateResponsiveTypeScale, resolvePageTypeScale, resolveToolTypeScale } from './h2-responsive-type-scale.mjs';
 import { evaluateResponsiveTextOverflow } from './h2-responsive-text-contract.mjs';
 import {
   evaluateEntranceClsDelta,
@@ -4093,6 +4093,7 @@ const responsiveHeaderTypographyAudit = async () => {
         boxShadow: headerStyle.boxShadow,
         backdropFilter: headerStyle.backdropFilter || headerStyle.webkitBackdropFilter || 'none'
       } : null,
+      projectCopyWidth: main?.querySelector('.v2-project-detail__hero-copy')?.clientWidth,
       type: { h1: metric(h1), h2: metric(h2), lead: metric(lead) },
       overflow: Math.max(0, html.scrollWidth - html.clientWidth),
       scrollY,
@@ -4100,73 +4101,8 @@ const responsiveHeaderTypographyAudit = async () => {
       mainOpacity: main ? Number.parseFloat(getComputedStyle(main).opacity) : -1
     };
   })()`);
-  const expectedHeaderHeight = (width) => width >= 1440 ? 92 : width >= 1181 ? 88 : width >= 761 ? 80 : 72;
-  const expectedLogoWidth = (width) => width >= 1440 ? 80 : width >= 1181 ? 76 : width >= 761 ? 72 : 66;
-  const typeFamilyForRouteKind = (routeKind) => {
-    if (routeKind === 'home') return 'home';
-    if (['projects-archive', 'contacts', 'careers-archive', 'custom-order', 'not-found'].includes(routeKind)) {
-      return 'short';
-    }
-    if (['section-hub', 'category', 'direction', 'company'].includes(routeKind)) return 'direction';
-    if (routeKind.startsWith('product-') || ['project-detail', 'career-detail', 'legal'].includes(routeKind)) {
-      return 'long';
-    }
-    return null;
-  };
-  const typeScaleFor = (routeKind, width, pathname = '') => {
-    const toolScale = resolveToolTypeScale(routeKind, width);
-    if (toolScale) return toolScale;
-    const family = typeFamilyForRouteKind(routeKind);
-    if (!family) return null;
-    const breakpoint = width <= 760 ? 'mobile' : width <= 1180 ? 'tablet' : 'desktop';
-    const clampPx = (minimum, preferredRatio, maximum) => (
-      Math.min(maximum, Math.max(minimum, width * preferredRatio))
-    );
-    let h1 = {
-      desktop: {
-        home: () => clampPx(88, .05, 96),
-        short: () => clampPx(88, .059, 112),
-        direction: () => clampPx(72, .054, 96),
-        long: () => clampPx(56, .04, 76)
-      },
-      tablet: {
-        home: () => clampPx(64, .074, 88),
-        short: () => clampPx(64, .074, 88),
-        direction: () => clampPx(58, .063, 72),
-        long: () => clampPx(48, .05, 56)
-      },
-      mobile: {
-        home: () => clampPx(44, .118, 48),
-        short: () => clampPx(44, .128, 52),
-        direction: () => clampPx(44, .12, 52),
-        long: () => clampPx(38, .113, 46)
-      }
-    }[breakpoint][family]();
-    // Accepted public finishing scale: category composition and compact
-    // document/job titles intentionally differ from the earlier H4 families.
-    if (routeKind === 'category') {
-      const fenceCategory = pathname.startsWith('/ograzhdeniya-i-zabory/');
-      const textOnlyFenceCategory = /\/(dekorativnye-ograzhdeniya|stolbiki-i-bollardy)\/$/.test(pathname);
-      if (width <= 760) h1 = clampPx(34, .103, 44);
-      else if (width >= 981 && textOnlyFenceCategory) h1 = clampPx(48, .047, 68);
-      else if (width >= 981 && !fenceCategory) h1 = clampPx(42, .0405, 64);
-    } else if (routeKind === 'legal') {
-      h1 = width <= 760 ? clampPx(25, .07, 32) : clampPx(28, .03, 44);
-    } else if (routeKind === 'career-detail' && width <= 760) {
-      h1 = clampPx(24, .068, 30);
-    } else if (routeKind === 'project-detail' && width <= 760) {
-      h1 = clampPx(30, .095, 42);
-    }
-    h1 = resolveSplitHubHeadingSize(routeKind, width, h1);
-    h1 = resolveCustomOrderHeadingSize(routeKind, width, h1);
-    const h2 = breakpoint === 'desktop'
-      ? clampPx(44, .0325, 62)
-      : breakpoint === 'tablet' ? clampPx(38, .04, 44) : clampPx(32, .098, 42);
-    const lead = breakpoint === 'desktop'
-      ? clampPx(22, .016, 28)
-      : breakpoint === 'tablet' ? clampPx(20, .019, 22) : clampPx(18, .05, 21);
-    return { family, breakpoint, h1, h2, lead, tolerance: .25 };
-  };
+  const expectedHeaderHeight = (width) => width >= 1440 ? 92 : width >= 1181 ? 88 : width >= 761 ? 80 : 60;
+  const expectedLogoWidth = (width) => width >= 1440 ? 80 : width >= 1181 ? 76 : width >= 761 ? 72 : 60;
   const colorAlpha = (value) => {
     const match = String(value || '').match(/rgba?\([^/)]*(?:\/|,)\s*([\d.]+)%?\s*\)$/i);
     if (!String(value || '').startsWith('rgba')) return 1;
@@ -4186,8 +4122,8 @@ const responsiveHeaderTypographyAudit = async () => {
         scrollTo(0, 0);
       })()`);
       await settle(80);
-      const typeScale = typeScaleFor(descriptor.routeKind, viewport.width, descriptor.pathname);
-      const initial = await readMetrics(typeScale?.selectors);
+      const initial = await readMetrics(resolveToolTypeScale(descriptor.routeKind, viewport.width)?.selectors);
+      const typeScale = resolvePageTypeScale(descriptor.routeKind, viewport, initial.projectCopyWidth);
       const scrollTarget = await evaluate(`(() => {
         const header = document.querySelector('[data-home-v2-header]');
         const boundary = document.querySelector('[data-hv2-hero], [data-immersive-direction-hero], [data-v2-hero-scroll]');
