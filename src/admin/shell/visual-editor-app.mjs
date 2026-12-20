@@ -899,6 +899,8 @@ export function affectedRoutesForPageBinding(binding, pages) {
 function createToastRegion(region, liveRegion) {
   return Object.freeze({
     toast(message, kind = 'success', duration = kind === 'error' ? 0 : 5200) {
+      const previous = [...region.children].find(node => node.dataset.kind === kind && node.textContent === String(message));
+      if (previous) return previous;
       const node = document.createElement('button');
       node.type = 'button';
       node.className = 've-toast';
