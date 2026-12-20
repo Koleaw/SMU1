@@ -154,10 +154,10 @@ export function renderEditorWorkspace({
       const first = issues[0];
       completenessAlert.append(icon(isBlocking ? 'error' : 'warning'), element('div', {}, [
         element('p', { text: report.saveBlockers.length
-          ? `Нельзя сохранить: ${report.saveBlockers.length} обязательных полей.`
+          ? `Перед сохранением заполните обязательные поля (${report.saveBlockers.length}).`
           : report.publicBlockers.length
             ? `Нельзя сохранить материал как видимый: условий показа не выполнено — ${report.publicBlockers.length}. Заполните их или временно выключите видимость.`
-            : `Есть ${issues.length} рекомендаций.` }),
+            : `Что можно улучшить (${issues.length})` }),
         element('button', { className: 'admin-btn admin-btn--quiet admin-btn--small', text: first.message, attrs: { type: 'button' }, on: { click: () => editor?.focusField(first.path) } })
       ]));
     }
@@ -181,11 +181,11 @@ export function renderEditorWorkspace({
     const [material, detail, type] = exactStatus(current.collection, content, snapshot.dirty, current.conflict);
     const effectivePreviewStatus = snapshot.dirty || current.isNew ? { status: 'not-sent' } : previewStatus;
     const exactCopy = {
-      queued: ['Проверка в очереди', 'Сохранение уже на компьютере; exact build начнётся в фоне.'],
-      running: ['Проверяется', 'Сохранение уже на компьютере; проверяется точный результат сайта.'],
-      ready: ['Готово к публикации', 'Exact-проверка текущей редакции пройдена.'],
-      failed: ['Сохранено, проверка не прошла', 'Локальные данные целы; тестовая публикация заблокирована.'],
-      stale: ['Проверка устарела', 'Повторите exact-проверку текущего сохранения.']
+      queued: ['Проверка в очереди', 'Сохранено на компьютере. Сайт будет собран и проверен в фоне.'],
+      running: ['Проверяется', 'Сохранено на компьютере. Идёт проверка собранного сайта.'],
+      ready: ['Готово к публикации', 'Сохранённая версия прошла проверку.'],
+      failed: ['Сохранено, проверка не прошла', 'Локальные данные целы. До исправления ошибок публикация недоступна.'],
+      stale: ['Проверка устарела', 'Запустите проверку последней сохранённой версии.']
     }[effectivePreviewStatus?.status];
     const exactType = effectivePreviewStatus?.status === 'failed'
       ? 'error'
@@ -194,7 +194,7 @@ export function renderEditorWorkspace({
       stateBox('Состояние материала', material, detail, type),
       stateBox(
         'Состояние тестового сайта',
-        exactCopy?.[0] || (effectivePreviewStatus?.status === 'deploy-success' ? 'Тестовый сайт обновлён' : ['preparing', 'local-gates', 'committed', 'pushed', 'workflow-queued', 'building'].includes(effectivePreviewStatus?.status) ? 'Идёт обновление preview' : effectivePreviewStatus?.status === 'failure' ? 'Обновление остановлено' : 'Не отправлено в preview'),
+        exactCopy?.[0] || (effectivePreviewStatus?.status === 'deploy-success' ? 'Тестовый сайт обновлён' : ['preparing', 'local-gates', 'committed', 'pushed', 'workflow-queued', 'building'].includes(effectivePreviewStatus?.status) ? 'Идёт обновление сайта' : effectivePreviewStatus?.status === 'failure' ? 'Обновление остановлено' : 'На тестовый сайт не отправлено'),
         exactCopy?.[1] || (effectivePreviewStatus?.status === 'deploy-success' ? 'Точная проверенная версия.' : effectivePreviewStatus?.status === 'failure' ? 'Локальные данные не потеряны.' : 'Сохранение не отправляет данные в интернет.'),
         exactCopy ? exactType : effectivePreviewStatus?.status === 'deploy-success' ? 'success' : effectivePreviewStatus?.status === 'failure' ? 'error' : 'info'
       )

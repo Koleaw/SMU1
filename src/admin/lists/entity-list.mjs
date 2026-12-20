@@ -46,7 +46,7 @@ export function renderEntityList({
     ['all', 'Все записи'],
     ['visible', 'Видна на сайте'],
     ['hidden', 'Скрыта с сайта/списка'],
-    ['draft', 'Есть browser draft'],
+    ['draft', 'Есть черновик'],
     ['no-photo', 'Без основного фото'],
     ['empty-gallery', 'Пустая галерея'],
     ['standard', 'Обычная карточка'],

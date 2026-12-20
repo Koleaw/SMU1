@@ -46,6 +46,7 @@ const GROUP_ORDER = Object.freeze([
   'Служебные страницы'
 ]);
 const VIEWPORTS = Object.freeze({
+  fit: Object.freeze({ label: 'По размеру окна' }),
   desktop: Object.freeze({ width: 1440, height: 900, label: 'Компьютер' }),
   tablet: Object.freeze({ width: 834, height: 1112, label: 'Планшет' }),
   mobile: Object.freeze({ width: 390, height: 844, label: 'Телефон' })
@@ -1039,7 +1040,7 @@ export async function startVisualEditor() {
     bridgeSequence: -1,
     parentSequence: 0,
     mode: 'edit',
-    viewport: 'desktop',
+    viewport: 'fit',
     filter: 'all',
     favorites: new Set(),
     recent: [],
@@ -2296,6 +2297,17 @@ export async function startVisualEditor() {
     return affectedRoutesForPageBinding(binding, state.pages);
   }
 
+  function sourceName(collection, slug, title) {
+    if (collection === 'site-settings') return 'Общие настройки сайта';
+    const source = title || state.pages.find(page => page.collection === collection && page.slug === slug)?.title;
+    const type = RELATION_COLLECTION_LABELS[collection] || 'Материал';
+    return source || slug ? `${type} «${source || slug}»` : type;
+  }
+
+  function routeTitle(route) {
+    return state.pages.find(page => page.route === route)?.title || 'Страница сайта';
+  }
+
   function renderProvenance(binding) {
     const projection = binding.projection || {};
     const scope = binding.scope || 'local';
@@ -2304,10 +2316,11 @@ export async function startVisualEditor() {
     if (!show) return;
     const affected = affectedRoutesForBinding(binding);
     const owner = binding.owner || {};
-    provenance.innerHTML = `<strong>Источник: ${escapeHtml(owner.collection || owner.key || binding.ownerCollection || 'контент')} · ${escapeHtml(owner.slug || binding.recordSlug || '')}</strong>
+    const source = sourceName(owner.collection || owner.key || binding.ownerCollection, owner.slug || binding.recordSlug);
+    provenance.innerHTML = `<strong>Источник: ${escapeHtml(source)}</strong>
       <span>${scope === 'global' ? 'Общее значение для сайта.' : scope === 'shared' ? 'Значение используется в нескольких местах.' : binding.legal ? 'Юридически значимый текст.' : 'Значение вычисляется из исходных данных.'}</span>
       ${projection.formula ? `<span> Правило: ${escapeHtml(projection.formula)}</span>` : ''}
-      ${affected.length ? `<button type="button" data-show-impact>Используется на ${affected.length} страницах</button>` : ''}`;
+      ${affected.length ? `<button type="button" data-show-impact>${affected.length === 1 ? 'Показать страницу' : `Используется на ${affected.length} страницах`}</button>` : ''}`;
     provenance.querySelector('[data-show-impact]')?.addEventListener('click', () => openSettings('impact', { record: state.currentBinding?.record || null, context: 'binding' }));
   }
 
@@ -2886,7 +2899,7 @@ export async function startVisualEditor() {
       app.dataset.inspectorOpen = 'true';
       inspectorKicker.textContent = 'Структурированный юридический раздел';
       inspectorTitle.textContent = binding.label || value?.heading || 'Раздел документа';
-      inspectorForm.innerHTML = '<div class="ve-provenance" style="margin:0"><strong>Структура раздела защищена.</strong><span>Нажмите на конкретный заголовок, абзац или список внутри документа. Так heading/list integrity сохраняется и весь объект не превращается в свободный текст.</span></div>';
+      inspectorForm.innerHTML = '<div class="ve-provenance" style="margin:0"><strong>Структура раздела защищена.</strong><span>Чтобы изменить текст, нажмите на нужный заголовок, абзац или список внутри документа.</span></div>';
       renderProvenance(binding);
       return;
     }
@@ -3952,8 +3965,27 @@ export async function startVisualEditor() {
       section.className = 've-drawer-section';
       const routes = affectedRoutesForBinding(state.currentBinding?.binding);
       if (!routes.length && page?.route) routes.push(page.route);
-      section.innerHTML = `<h3>Какие страницы затронет изменение</h3><p class="ve-field-hint">Список вычислен из binding/provenance registry. Exact-проверка после сохранения сверит итоговые HTML.</p><ul class="ve-impact-list">${routes.map((route) => `<li>${escapeHtml(route)}</li>`).join('')}</ul>`;
-      if (page?.canonicalTarget) section.innerHTML += `<div class="ve-provenance" style="margin:14px 0 0"><strong>Каноническая цель</strong>${escapeHtml(page.canonicalTarget)}. Этот alias не является второй редактируемой страницей.</div>`;
+      section.innerHTML = `<h3>Какие страницы затронет изменение</h3>
+        <p class="ve-field-hint">После сохранения значение обновится во всех перечисленных местах. Публикация запускается отдельно.</p>
+        ${routes.length > 6 ? '<label class="ve-field ve-impact-search"><span>Найти в списке</span><input type="search" placeholder="Название или адрес страницы" /></label><p class="ve-field-hint" role="status"></p>' : ''}
+        <ul class="ve-impact-list">${routes.map((route) => `<li><strong>${escapeHtml(routeTitle(route))}</strong><small>${escapeHtml(route)}</small></li>`).join('')}</ul>`;
+      if (page?.canonicalTarget) section.innerHTML += `<div class="ve-provenance" style="margin:14px 0 0"><strong>Основная страница</strong>${escapeHtml(page.canonicalTarget)}. Здесь открыта та же страница по дополнительному адресу.</div>`;
+      const search = section.querySelector('input[type="search"]');
+      if (search) {
+        const rows = [...section.querySelectorAll('li')];
+        const updateResults = () => {
+          const query = search.value.trim().toLocaleLowerCase('ru');
+          let found = 0;
+          for (const row of rows) {
+            row.hidden = !row.textContent.toLocaleLowerCase('ru').includes(query);
+            if (!row.hidden) found++;
+          }
+          section.querySelector('[role="status"]').textContent = found
+            ? `Показано страниц: ${found} из ${rows.length}` : 'Совпадений нет. Измените запрос.';
+        };
+        search.addEventListener('input', updateResults);
+        updateResults();
+      }
       settingsBody.append(section);
       return;
     }
@@ -4009,7 +4041,7 @@ export async function startVisualEditor() {
       return;
     }
     if (!record) {
-      settingsBody.innerHTML = `<section class="ve-drawer-section"><h3>${escapeHtml(page?.typeLabel || 'Страница')}</h3><p>Эта страница пока имеет вычисляемую или юридическую модель. Её route semantics недоступны для обычной формы.</p>${page?.canonicalTarget ? `<div class="ve-provenance" style="margin:14px 0"><strong>Каноническая цель</strong>${escapeHtml(page.canonicalTarget)}</div>` : ''}</section>`;
+      settingsBody.innerHTML = `<section class="ve-drawer-section"><h3>${escapeHtml(page?.typeLabel || 'Страница')}</h3><p>Адрес этой страницы задан структурой сайта. Настроить его отдельно нельзя.</p>${page?.canonicalTarget ? `<div class="ve-provenance" style="margin:14px 0"><strong>Основная страница</strong>${escapeHtml(page.canonicalTarget)}</div>` : ''}</section>`;
       return;
     }
     if (state.settingsTab === 'seo') {
@@ -5461,7 +5493,17 @@ export async function startVisualEditor() {
     refreshMediaQueueDirty();
     if (volatileRestored?.cancelled) void persistMediaQueue();
     const affected = affectedRoutesForBinding(binding);
-    mediaSubtitle.textContent = `Источник: ${record.history.snapshot().value.title || record.slug} · ${record.collection} · ${fieldLabel(binding.fieldPath)}. ${affected.length ? `Используется на: ${affected.join(', ')}.` : 'Используется только здесь.'} Порядок очереди станет порядком публикации.`;
+    const source = sourceName(record.collection, record.slug, record.history.snapshot().value.title);
+    const impact = affected.length > 1
+      ? `Изменится на страницах «${affected.slice(0, 3).map(routeTitle).join('», «')}»${affected.length > 3 ? ` и ещё на ${affected.length - 3}` : ''}.`
+      : 'Используется только здесь.';
+    mediaSubtitle.textContent = `Источник: ${source} · ${fieldLabel(binding.fieldPath)}. ${impact}`;
+    if (affected.length) {
+      const addresses = document.createElement('span');
+      addresses.className = 've-media-addresses';
+      addresses.textContent = `Используется на: ${affected.join(', ')}.`;
+      mediaSubtitle.append(addresses);
+    }
     renderMediaQueue();
     restoreFocusDialog(mediaDialog, document.activeElement);
   }
@@ -5615,7 +5657,7 @@ export async function startVisualEditor() {
       state.mediaScheduler = null;
       syncMediaQueueState();
       mediaDialog.close('confirmed');
-      notifications.toast(`Фотографии добавлены в браузерный черновик: ${selected.length}. Нажмите «Сохранить», чтобы записать их атомарно.`, 'success');
+      notifications.toast(`Фотографий в черновике: ${selected.length}. Нажмите «Сохранить», чтобы записать изменения на компьютере.`, 'success');
       projectDraftToFrame();
     } catch (error) {
       notifications.toast(error.message || 'Не удалось подготовить фотографии.', 'error', 0);
@@ -5678,8 +5720,9 @@ export async function startVisualEditor() {
     if (!VIEWPORTS[viewport]) return;
     state.viewport = viewport;
     canvasViewport.dataset.viewport = viewport;
-    for (const button of root.querySelectorAll('[data-viewport]')) button.setAttribute('aria-pressed', String(button.dataset.viewport === viewport));
-    notifications.announce(`Предпросмотр: ${VIEWPORTS[viewport].label}, ${VIEWPORTS[viewport].width} на ${VIEWPORTS[viewport].height}.`);
+    for (const button of root.querySelectorAll('button[data-viewport]')) button.setAttribute('aria-pressed', String(button.dataset.viewport === viewport));
+    const { label, width, height } = VIEWPORTS[viewport];
+    notifications.announce(width ? `Предпросмотр: ${label}, ${width} на ${height}.` : label);
     postToFrame('request-geometry');
   }
 
@@ -5886,7 +5929,7 @@ export async function startVisualEditor() {
     for (const peer of root.querySelectorAll('[data-filter]')) peer.setAttribute('aria-pressed', String(peer === button));
     renderNavigator();
   });
-  for (const button of root.querySelectorAll('[data-viewport]')) button.addEventListener('click', () => setViewport(button.dataset.viewport));
+  for (const button of root.querySelectorAll('button[data-viewport]')) button.addEventListener('click', () => setViewport(button.dataset.viewport));
   for (const button of root.querySelectorAll('[data-mode]')) button.addEventListener('click', () => setMode(button.dataset.mode));
   for (const button of root.querySelectorAll('[data-settings-tab]')) button.addEventListener('click', () => openSettings(button.dataset.settingsTab, {
     record: state.settingsRecordOverride,

@@ -93,7 +93,8 @@ const adminBase = withBase('/admin/');
           </div>
           <div class="ve-topbar__spacer"></div>
           <div class="ve-viewport-switcher" role="group" aria-label="Размер страницы">
-            <button type="button" data-viewport="desktop" aria-pressed="true" aria-label="Компьютер, 1440 на 900" title="Компьютер 1440 × 900">▰</button>
+            <button type="button" data-viewport="fit" aria-pressed="true" title="Вписать страницу в рабочую область">По окну</button>
+            <button type="button" data-viewport="desktop" aria-pressed="false" aria-label="Компьютер, 1440 на 900" title="Компьютер 1440 × 900">▰</button>
             <button type="button" data-viewport="tablet" aria-pressed="false" aria-label="Планшет, 834 на 1112" title="Планшет 834 × 1112">▯</button>
             <button type="button" data-viewport="mobile" aria-pressed="false" aria-label="Телефон, 390 на 844" title="Телефон 390 × 844">▯</button>
           </div>
@@ -159,7 +160,7 @@ const adminBase = withBase('/admin/');
               <button id="veFullScreen" class="ve-canvas-action" type="button">На весь экран</button>
             </div>
             <div id="veCanvasScroller" class="ve-canvas__scroller">
-              <div id="veCanvasViewport" class="ve-canvas__viewport" data-viewport="desktop">
+              <div id="veCanvasViewport" class="ve-canvas__viewport" data-viewport="fit">
                 <iframe id="veFrame" title="Редактируемая страница сайта" sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="same-origin"></iframe>
                 <div id="veOverlay" class="ve-overlay" aria-label="Инструменты редактирования страницы"></div>
                 <form id="veInlineEditor" class="ve-inline-editor" hidden>

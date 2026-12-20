@@ -1456,7 +1456,8 @@ async function runAcceptance(options, bundle) {
       const displayed = await waitFor(browser, `(() => {
         const drawer = document.querySelector('#veSettingsDrawer');
         const routes = Array.from(drawer?.querySelectorAll('.ve-impact-list li') || [])
-          .map((item) => item.textContent?.replace(/\\s+/gu, ' ').trim() || '')
+          .map((item) => !item.hidden && item.querySelector('strong')?.textContent?.trim()
+            ? item.querySelector('small')?.textContent?.replace(/\\s+/gu, ' ').trim() || '' : '')
           .filter(Boolean)
           .sort((left, right) => left.localeCompare(right, 'en'));
         return drawer?.open && routes.length ? { open: true, routes } : null;
