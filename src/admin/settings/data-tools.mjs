@@ -153,7 +153,7 @@ export function renderDataTools({ root, api, notifications, onApplied, onOpenRec
     try {
       const result = kind === 'catalog' ? await api.exportCatalog() : await api.exportFullSite();
       saveBlob(result.blob, result.filename);
-      notifications.toast(kind === 'catalog' ? 'Экспорт товаров скачан.' : 'Данные сайта скачаны. Медиа-байты в этот JSON не входят.', { type: 'success' });
+      notifications.toast(kind === 'catalog' ? 'Экспорт товаров скачан.' : 'Данные сайта скачаны. Фотографии нужно сохранить отдельно.', { type: 'success' });
     } catch (error) { notifications.toast(error.message, { type: 'error' }); }
   }
 
@@ -175,7 +175,7 @@ export function renderDataTools({ root, api, notifications, onApplied, onOpenRec
       ])
     ])]),
     element('section', { className: 'admin-card', style: 'margin-top:18px' }, [element('div', { className: 'admin-card__header' }, [element('h2', { text: 'Импорт JSON' })]), element('div', { className: 'admin-card__body admin-section-stack' }, [
-      element('p', { text: 'Принимается экспорт всего сайта или коллекция smu1_content_collection (например, products или projects). slug — постоянный ID: совпадающий обновляет запись, новый создаёт её. Отсутствующие поля в режиме объединения сохраняются. Указанный массив заменяет весь список; [] явно очищает его. Сначала проверьте план; публикация не запускается.' }),
+      element('p', { text: 'Выберите экспорт всего сайта или коллекцию smu1_content_collection (products или projects). Если slug совпадает, запись обновится. С новым slug появится отдельная запись. При объединении пропущенные поля сохранятся. Переданный массив заменит весь список, а [] очистит его. Перед сохранением проверьте план изменений. Импорт не публикует сайт.' }),
       fileInput,
       mode,
       element('div', { className: 'admin-quick-actions' }, [previewButton, applyButton, downloadReportButton]),

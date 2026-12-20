@@ -516,7 +516,9 @@ test('shared settings UI wires lossless full-site JSON export and preview-before
   ]) {
     assert.match(dataToolsSource, new RegExp(`id: ["']${controlId}["']`, 'u'), `${controlId} must be rendered by the shared settings module`);
   }
-  assert.match(dataToolsSource, /lossless/u);
+  assert.match(dataToolsSource, /В файл JSON попадут записи сайта, навигация и настройки карты/u);
+  assert.match(dataToolsSource, /Сами фотографии в него не входят.*полную резервную копию/u);
+  assert.match(dataToolsSource, /exportData\('full'\).*Скачать данные всего сайта \(JSON\)/u);
   assert.match(dataToolsSource, /api\.exportFullSite\(\)/u);
   assert.match(dataToolsSource, /api\.importPreview\(/u);
   assert.match(dataToolsSource, /api\.importApply\(/u);
