@@ -331,14 +331,16 @@ const galleryBinding = bindingOwner && bindingField ? adminBinding(Astro.url, {
 
         const trackRect = thumbsTrack.getBoundingClientRect();
         const thumbRect = thumb.getBoundingClientRect();
+        const vertical = thumbRect.top < trackRect.top ? thumbRect.top - trackRect.top
+          : Math.max(0, thumbRect.bottom - trackRect.bottom);
         const startDelta = thumbRect.left - trackRect.left;
         const endDelta = thumbRect.right - trackRect.right;
         const delta = startDelta < 0 ? startDelta : endDelta > 0 ? endDelta : 0;
-        if (delta === 0) return;
+        if (delta === 0 && vertical === 0) return;
 
         thumbsTrack.scrollTo({
           left: Math.max(0, thumbsTrack.scrollLeft + delta),
-          top: thumbsTrack.scrollTop,
+          top: Math.max(0, thumbsTrack.scrollTop + vertical),
           behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
         });
       };
