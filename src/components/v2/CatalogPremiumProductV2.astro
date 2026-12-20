@@ -336,11 +336,12 @@ const mobileCtaBinding = productUiBinding('premiumHeroPrimaryLabel', 'link-label
           <div class="v2-premium-gallery__viewer" data-v2-reveal="section-media" style={imageVariableStyle}>
             <V2ProductGallery
               images={images}
+              precedingCover={primaryImage}
               imageMetadata={product.gallery}
               title={product.title}
               imageView={product.imageView}
               entityLabel="решения"
-              mediaSizes="(max-width: 760px) calc(100vw - 32px), calc(100vw - 64px)"
+              mediaSizes="(max-width: 980px) calc(100vw - 32px), 68vw"
               bindingOwner={{ collection: 'products', slug: product.slug }}
               bindingField="gallery"
               affectedRoutes={affectedRoutes}

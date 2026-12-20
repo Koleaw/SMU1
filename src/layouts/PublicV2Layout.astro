@@ -1074,7 +1074,7 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
             const project = element.matches('[data-v2-project-gallery]');
             if (!product && !project) return false;
             const previousState = liveGalleries.get(element);
-            const state = { items, current: Math.min(previousState?.current || 0, Math.max(0, items.length - 1)) };
+            const state = { items, current: Math.min(previousState?.current ?? (Number(element.dataset.v2GalleryCurrent) || 0), Math.max(0, items.length - 1)) };
             liveGalleries.set(element, state);
             const mainSelector = product ? '[data-v2-gallery-main]' : '[data-v2-project-gallery-main]';
             const thumbSelector = product ? '[data-v2-gallery-thumb]' : '[data-v2-project-gallery-thumb]';

@@ -18,6 +18,7 @@ interface Props {
   pageCritical?: boolean;
   mediaSizes?: string;
   naturalFrame?: boolean;
+  precedingCover?: string;
   bindingOwner?: { collection: string; slug: string };
   bindingField?: string;
   affectedRoutes?: string[];
@@ -40,6 +41,15 @@ const {
 const galleryImages = Array.from(new Set(images.map((item) => item.trim()).filter(Boolean)));
 const hasImages = galleryImages.length > 0;
 const hasMultipleImages = galleryImages.length > 1;
+// On pages with a separate cover, offer another view first while leaving
+// thumbnail order, captions and the author’s chosen cover intact.
+const cover = Astro.props.precedingCover?.trim();
+const coverHash = hasMultipleImages && cover && cover !== galleryImages[0]
+  ? resolveV2ResponsiveMedia(cover, 'hero').sourceHash
+  : undefined;
+const repeatsCover = cover === galleryImages[0]
+  || (coverHash && coverHash === resolveV2ResponsiveMedia(galleryImages[0], 'gallery').sourceHash);
+const initialIndex = hasMultipleImages && repeatsCover ? 1 : 0;
 const galleryId = 'v2-product-gallery';
 const lightboxTitleId = 'v2-product-lightbox-title';
 const metadataBySource = new Map<string, { alt: string; caption: string }>();
@@ -47,8 +57,8 @@ for (const item of imageMetadata) {
   if (!item || typeof item === 'string' || !item.src) continue;
   metadataBySource.set(item.src.trim(), { alt: item.alt?.trim() || '', caption: item.caption?.trim() || '' });
 }
-const fallbackAlt = (index: number) => hasMultipleImages ? `${title} — фото ${index + 1} из ${galleryImages.length}` : `${title} — фото`;
-const firstImageAlt = metadataBySource.get(galleryImages[0])?.alt || fallbackAlt(0);
+const fallbackAlt = (index: number) => hasMultipleImages ? `${title} — изображение ${index + 1} из ${galleryImages.length}` : `${title} — изображение`;
+const firstImageAlt = metadataBySource.get(galleryImages[initialIndex])?.alt || fallbackAlt(initialIndex);
 const frameRatio = (source: string) => {
   const media = resolveV2ResponsiveMedia(source, 'gallery');
   return media.width && media.height ? media.width / media.height : 1.5;
@@ -96,27 +106,27 @@ const captionBinding = Astro.props.captionBinding ?? {};
 
 <section
   class:list={['v2-product-gallery', { 'v2-product-gallery--natural': naturalFrame, 'v2-product-gallery--empty': !hasImages, 'v2-product-gallery--single': hasImages && !hasMultipleImages }]}
-  style={hasImages ? `--gallery-frame-ratio:${frameRatio(galleryImages[0])};--gallery-hero-ratio:${Math.max(1.25, frameRatio(galleryImages[0]))}` : undefined}
+  style={hasImages ? `--gallery-frame-ratio:${frameRatio(galleryImages[initialIndex])};--gallery-hero-ratio:${Math.max(1.25, frameRatio(galleryImages[initialIndex]))}` : undefined}
   id={galleryId}
   aria-label={`Галерея: ${title}`}
   data-v2-product-gallery
-  data-v2-gallery-current="0"
-  data-gallery-portrait={hasImages && frameRatio(galleryImages[0]) < 1 ? 'true' : 'false'}
+  data-v2-gallery-current={initialIndex}
+  data-gallery-portrait={hasImages && frameRatio(galleryImages[initialIndex]) < 1 ? 'true' : 'false'}
   {...galleryBinding}
 >
   <div class="v2-product-gallery__stage" data-v2-gallery-context>
-    <div class="v2-product-gallery__media" data-v2-media style={`background:${galleryPayload[0]?.background || '#fff'}`}>
+    <div class="v2-product-gallery__media" data-v2-media style={`background:${galleryPayload[initialIndex]?.background || '#fff'}`}>
       {hasImages ? (
         <button class="v2-product-gallery__open" type="button" aria-label="Открыть текущее изображение на весь экран" data-v2-gallery-open>
           <V2ResponsiveImage
-            src={galleryImages[0]}
+            src={galleryImages[initialIndex]}
             alt={firstImageAlt}
             role="gallery"
-            sizes={frameSizes(galleryImages[0])}
+            sizes={frameSizes(galleryImages[initialIndex])}
             loading={pageCritical ? 'eager' : 'lazy'}
             fetchpriority={pageCritical ? 'high' : 'auto'}
             decoding="async"
-            style={galleryPayload[0]?.viewStyle}
+            style={galleryPayload[initialIndex]?.viewStyle}
             data-v2-gallery-main
             data-v2-page-critical={pageCritical ? '' : undefined}
             {...mediaDisposition}
@@ -138,7 +148,7 @@ const captionBinding = Astro.props.captionBinding ?? {};
 
     {hasMultipleImages && (
       <p class="v2-product-gallery__status" aria-live="polite" aria-atomic="true" data-v2-gallery-status>
-        1 / {galleryImages.length}
+        {initialIndex + 1} / {galleryImages.length}
       </p>
     )}
   </div>
@@ -147,10 +157,10 @@ const captionBinding = Astro.props.captionBinding ?? {};
     <div class="v2-product-gallery__thumbs" aria-label={`Все изображения ${entityLabel}`} data-v2-gallery-context>
       {galleryImages.map((image, index) => (
         <button
-          class:list={['v2-product-gallery__thumb', { 'is-current': index === 0 }]}
+          class:list={['v2-product-gallery__thumb', { 'is-current': index === initialIndex }]}
           type="button"
           aria-label={`Показать изображение ${index + 1} из ${galleryImages.length}`}
-          aria-pressed={index === 0 ? 'true' : 'false'}
+          aria-pressed={index === initialIndex ? 'true' : 'false'}
           data-v2-gallery-thumb
           data-v2-gallery-index={index}
         >
@@ -170,7 +180,7 @@ const captionBinding = Astro.props.captionBinding ?? {};
     </div>
   )}
 
-  {(caption || hasItemCaptions) && <p class="v2-product-gallery__caption" data-v2-gallery-caption {...captionBinding}>{galleryPayload[0]?.caption || caption}</p>}
+  {(caption || hasItemCaptions) && <p class="v2-product-gallery__caption" data-v2-gallery-caption {...captionBinding}>{galleryPayload[initialIndex]?.caption || caption}</p>}
 
   {hasImages && (
     <dialog class="v2-product-lightbox" aria-labelledby={lightboxTitleId} data-v2-product-lightbox>
@@ -178,7 +188,7 @@ const captionBinding = Astro.props.captionBinding ?? {};
         <header class="v2-product-lightbox__header">
           <div>
             <p id={lightboxTitleId} {...titleBinding}>{title}</p>
-            {hasMultipleImages && <span aria-live="polite" data-v2-lightbox-status>1 / {galleryImages.length}</span>}
+            {hasMultipleImages && <span aria-live="polite" data-v2-lightbox-status>{initialIndex + 1} / {galleryImages.length}</span>}
           </div>
           <div class="v2-product-lightbox__toolbar">
             {hasMultipleImages && (
@@ -255,7 +265,7 @@ const captionBinding = Astro.props.captionBinding ?? {};
       const captionElement = gallery.querySelector<HTMLElement>('[data-v2-gallery-caption]');
       if (!mainImage || !media || !stage || sources.length === 0) return;
 
-      let current = 0;
+      let current = Number(gallery.dataset.v2GalleryCurrent) || 0;
       let lastFocus: HTMLElement | null = null;
       let pointerStartX = 0;
       let pointerStartY = 0;
@@ -264,8 +274,8 @@ const captionBinding = Astro.props.captionBinding ?? {};
 
       const normalizedIndex = (index: number) => (index + sources.length) % sources.length;
       const altFor = (index: number) => sources[index]?.alt || (sources.length > 1
-        ? `${galleryTitle} — фото ${index + 1} из ${sources.length}`
-        : `${galleryTitle} — фото`);
+        ? `${galleryTitle} — изображение ${index + 1} из ${sources.length}`
+        : `${galleryTitle} — изображение`);
       const setResponsiveSource = (image: HTMLImageElement, candidate: ResponsiveCandidate) => {
         const picture = image.closest('picture');
         const setSource = (format: string, value = '') => {
@@ -478,7 +488,7 @@ const captionBinding = Astro.props.captionBinding ?? {};
         image.addEventListener('error', () => thumb.classList.add('is-broken'), { once: true });
       });
 
-      setCurrent(0, false);
+      setCurrent(current, false);
     });
   };
 
