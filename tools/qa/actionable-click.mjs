@@ -65,7 +65,7 @@ export function visibleClickPoint(element, { nestedControls = false } = {}) {
 
 // CDP dispatches coordinates without Playwright's actionability checks. Wait for
 // layout/scroll handlers and a stable, unobstructed target before dispatching once.
-export async function clickWhenReady(browser, selector, { scroll = true, timeoutMs = 8000, dismissToasts = false } = {}) {
+export async function clickWhenReady(browser, selector, { scroll = true, timeoutMs = 8000, dismissToasts = false, nestedControls = false } = {}) {
   const deadline = Date.now() + timeoutMs;
   let last = null;
   while (Date.now() < deadline) {
@@ -81,7 +81,7 @@ export async function clickWhenReady(browser, selector, { scroll = true, timeout
       const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
       if (rect.width < 1 || rect.height < 1 || style.visibility === 'hidden' || style.display === 'none') return { ready: false, reason: 'hidden' };
       if (['x', 'y', 'width', 'height'].some(key => Math.abs(rect[key] - before[key]) > 0.25)) return { ready: false, reason: 'moving' };
-      return (${visibleClickPoint.toString()})(element);
+      return (${visibleClickPoint.toString()})(element, { nestedControls: ${JSON.stringify(nestedControls)} });
     })()`);
     if (last?.ready) {
       const point = { x: last.x, y: last.y };

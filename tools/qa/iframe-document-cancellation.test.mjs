@@ -88,6 +88,33 @@ for (const resourceType of ['Image', 'Script']) {
   });
 }
 
+test('parser requests can precede delivery of loadingFinished for already received HTML', () => {
+  // Recorded two-tab sequence (Chromium): all 27 canceled requests fell
+  // between events 807 and 834, after the document completed at 21733.374599.
+  const { telemetry, oldDocument, resource, newDocument } = replacementFixture();
+  Object.assign(oldDocument, {
+    startedSequence: 788, responseSequence: 792, finishedSequence: 837,
+    requestTimestamp: 21733.343652, responseTimestamp: 21733.367751, finishedTimestamp: 21733.374599
+  });
+  Object.assign(resource, {
+    startedSequence: 834, failureSequence: 901, requestTimestamp: 21733.387395, failureTimestamp: 21733.695492
+  });
+  Object.assign(newDocument, {
+    startedSequence: 867, responseSequence: 888, finishedSequence: 961,
+    requestTimestamp: 21733.589538, responseTimestamp: 21733.693274, finishedTimestamp: 21733.753244
+  });
+  telemetry.frameNavigations[0].sequence = 793;
+  telemetry.frameNavigations[1].sequence = 917;
+  assert.equal(classifyIframeDocumentCancellation(resource, telemetry)?.kind, 'iframe-document-replaced');
+  for (const change of [
+    { responseSequence: 794 }, { responseTimestamp: null }, { finishedTimestamp: 21733.4 },
+    { finishedSequence: 868 }, { status: 500 }, { finished: false }
+  ]) {
+    const invalid = { ...telemetry, requests: [{ ...oldDocument, ...change }, resource, newDocument] };
+    assert.equal(classifyIframeDocumentCancellation(resource, invalid), null);
+  }
+});
+
 test('telemetry preserves request, response and abort evidence separately and redacts query values', () => {
   const { resource, telemetry } = replacementFixture({ resourceType: 'Image' });
   assert.equal(resource.status, 200);

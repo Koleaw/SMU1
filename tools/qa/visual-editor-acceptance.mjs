@@ -795,7 +795,9 @@ async function clickBinding(browser, bindingId, controlKey = 'target') {
       return Boolean(element);
     })()`);
     const selector = `#veOverlay [data-binding-id="${bindingId.replace(/["\\]/gu, '\\$&')}"][data-control-key="${controlKey}"]`;
-    return await clickWhenReady(browser, selector, { dismissToasts: true });
+    // The source is already centered in the iframe. Scrolling its overlay
+    // independently can displace the shell between hit test and mouse down.
+    return await clickWhenReady(browser, selector, { dismissToasts: true, nestedControls: true, scroll: false });
   } finally { endNativeClickTrace(browser); }
 }
 

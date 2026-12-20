@@ -25,8 +25,7 @@ export function classifyIframeDocumentCancellation(request, { requests = [], fra
   const previousDocument = requests.find((document) => successfulDocument(document, origin)
     && document.frameId === request.frameId && document.loaderId === request.loaderId
     && document.requestTimestamp <= request.requestTimestamp
-    && document.finishedTimestamp <= request.requestTimestamp
-    && document.finishedSequence < request.startedSequence);
+    && document.finishedTimestamp <= request.requestTimestamp);
   const previousCommit = previousDocument && frameNavigations.find((frame) => frame.frameId === request.frameId
     && frame.loaderId === request.loaderId && Boolean(frame.parentId)
     && frame.sequence > previousDocument.startedSequence && frame.sequence < previousDocument.finishedSequence
@@ -42,6 +41,16 @@ export function classifyIframeDocumentCancellation(request, { requests = [], fra
       || !(request.startedSequence < replacement.startedSequence
         && replacement.startedSequence < request.failureSequence
         && request.failureSequence < replacement.finishedSequence)) continue;
+    // CDP can deliver loadingFinished for the *old* HTML after the parser
+    // has already requested scripts. Require the exact committed response,
+    // network completion before the resource, and delivery before navigation.
+    if (previousDocument.finishedSequence >= request.startedSequence
+      && !(finite(previousDocument.responseSequence) && finite(previousDocument.responseTimestamp)
+        && previousDocument.startedSequence < previousDocument.responseSequence
+        && previousDocument.responseSequence < previousCommit.sequence
+        && previousDocument.requestTimestamp <= previousDocument.responseTimestamp
+        && previousDocument.responseTimestamp <= previousDocument.finishedTimestamp
+        && previousDocument.finishedSequence < replacement.startedSequence)) continue;
     const replacementCommit = frameNavigations.find((frame) => frame.frameId === request.frameId
       && frame.loaderId === replacement.loaderId && frame.parentId === previousCommit.parentId
       && frame.sequence > replacement.startedSequence && frame.sequence < replacement.finishedSequence
