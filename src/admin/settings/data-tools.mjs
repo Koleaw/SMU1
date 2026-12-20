@@ -1,5 +1,19 @@
 import { clear, element } from '../ui/dom.mjs';
 import { icon } from '../ui/icons.mjs';
+import { labelForPath } from '../metadata/content-coverage-registry.mjs';
+
+function importIssue(issue, rows) {
+  const message = typeof issue === 'string' ? issue : issue.userMessage || issue.message || issue.code;
+  const row = rows.find(item => item.slug && message?.startsWith(`${item.collection}/${item.slug}: `));
+  if (!row) return message;
+  const detail = message.slice(`${row.collection}/${row.slug}: `.length);
+  const match = /^([^:]+): Invalid input: expected (\w+), received (\w+)$/u.exec(detail);
+  const types = { string: 'текст', number: 'число', boolean: 'значение true или false', array: 'список', object: 'объект', undefined: 'поле отсутствует', null: 'пустое значение' };
+  const reason = match
+    ? `«${labelForPath(match[1])}» (${match[1]}). Нужный тип — ${types[match[2]] || match[2]}. В файле — ${types[match[3]] || match[3]}.`
+    : detail;
+  return `Запись №${row.index + 1} · ${row.title || row.currentTitle || row.slug} (${row.collection}/${row.slug}). ${reason}`;
+}
 
 function saveBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -63,12 +77,13 @@ export function renderDataTools({ root, api, notifications, onApplied, onOpenRec
           ]),
           element('div', { className: 'admin-section-stack' }, rows.map((row) => element('article', { className: 'admin-alert' }, [
             element('div', {}, [
-              element('strong', { text: `${row.collection || row.singleton}/${row.slug || `#${row.index + 1}`} — ${{ create: 'создать', update: 'обновить', skip: 'без изменений' }[row.action] || row.action}` }),
+              element('strong', { text: `№${row.index + 1} · ${row.title || row.currentTitle || row.slug || row.singleton} — ${row.errors?.length ? 'исправьте данные' : { create: 'создать', update: 'обновить', skip: 'без изменений' }[row.action] || row.action}` }),
+              element('small', { text: [row.collection || row.singleton, row.slug].filter(Boolean).join('/') }),
               element('p', { text: [`Изменить: ${(row.changed || []).join(', ') || '—'}`, `Добавить: ${(row.added || []).join(', ') || '—'}`, `Убрать: ${(row.removed || []).join(', ') || '—'}`].join(' · ') })
             ])
           ]))),
-          ...blockers.map((issue) => element('p', { className: 'admin-alert admin-alert--error', text: typeof issue === 'string' ? issue : issue.userMessage || issue.message || issue.code })),
-          ...(preview.warnings || []).map((issue) => element('p', { className: 'admin-alert admin-alert--warning', text: typeof issue === 'string' ? issue : issue.message || issue.code })),
+          ...blockers.map((issue) => element('p', { className: 'admin-alert admin-alert--error', text: importIssue(issue, rows) })),
+          ...(preview.warnings || []).map((issue) => element('p', { className: 'admin-alert admin-alert--warning', text: importIssue(issue, rows) })),
           element('details', { className: 'admin-details' }, [element('summary', { text: 'Технический отчёт preview' }), element('pre', { className: 'admin-json-editor', text: JSON.stringify(preview, null, 2), attrs: { tabindex: '0' } })])
         );
         downloadReportButton.hidden = false;
@@ -122,7 +137,7 @@ export function renderDataTools({ root, api, notifications, onApplied, onOpenRec
     applyButton.disabled = true;
     try {
       const result = await api.importApply({ operationId: preview.operationId, replaceConfirmed });
-      notifications.toast('Импорт применён одной локальной транзакцией. Тестовый сайт не обновлялся.', { type: 'success' });
+      notifications.toast('Все записи сохранены на компьютере. Тестовый сайт не обновлялся.', { type: 'success' });
       preview = null;
       fileInput.value = '';
       clear(report);
@@ -153,7 +168,7 @@ export function renderDataTools({ root, api, notifications, onApplied, onOpenRec
       ])
     ]),
     element('section', { className: 'admin-card' }, [element('div', { className: 'admin-card__header' }, [element('h2', { text: 'Скачать данные' })]), element('div', { className: 'admin-card__body admin-section-stack' }, [
-      element('div', { className: 'admin-alert' }, [icon('info'), element('p', { text: 'JSON всего сайта lossless для зарегистрированного контента, navigation и yandex, но не переносит сами фотографии. Полное восстановление обеспечивают история транзакций и сохранённые source originals.' })]),
+      element('div', { className: 'admin-alert' }, [icon('info'), element('p', { text: 'В файл JSON попадут записи сайта, навигация и настройки карты. Сами фотографии в него не входят. Для переноса вместе с фотографиями создайте полную резервную копию.' })]),
       element('div', { className: 'admin-quick-actions' }, [
         element('button', { className: 'admin-btn admin-btn--primary', attrs: { id: 'adminJsonExportFullSite', type: 'button' }, on: { click: () => void exportData('full') } }, ['Скачать данные всего сайта (JSON)']),
         element('button', { className: 'admin-btn', attrs: { type: 'button' }, on: { click: () => void exportData('catalog') } }, ['Экспорт товаров для массовой правки'])
