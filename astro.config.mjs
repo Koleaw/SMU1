@@ -6,26 +6,6 @@ import { isolatedMediaPreview } from './tools/qa/isolated-media-preview.mjs';
 
 const DEV_SITE_URL = 'http://localhost:4321';
 
-// These classic scripts have to run before first paint. Only compact their
-// static bodies. Astro still owns serialization of define:vars and all JSON.
-const inlineMotion = {
-  name: 'smu1-inline-motion',
-  enforce: 'pre',
-  apply: 'build',
-  transform(source, id) {
-    if (!/\/(?:PublicV2Layout|V2PageTransition)\.astro$/.test(id)) return;
-    const marked = /\/\* @minify-motion \*\/([\s\S]*?)(?=<\/script>)/g;
-    return source.replace(marked, (_, body) => {
-      const { code, errors } = minifySync('motion.js', body, {
-        module: false, compress: { target: 'es2021' }
-      });
-      if (errors?.length || !code || /<\/script/i.test(code)) {
-        throw new Error('Invalid motion bootstrap in ' + id);
-      }
-      return code;
-    });
-  }
-};
 const inferDeployTarget = () => {
   const explicitTarget = process.env.DEPLOY_TARGET || process.env.DEPLOY_ENV;
   if (explicitTarget) return explicitTarget;
@@ -163,7 +143,7 @@ export default defineConfig({
       },
       ...(process.env.ADMIN_TEST_MODE === 'true' && process.env.ADMIN_TEST_CONTENT_ROOT
         ? [isolatedMediaPreview(process.env.ADMIN_TEST_CONTENT_ROOT)] : [])
-    ] : [inlineMotion],
+    ] : [],
     // Keep the public client parseable in the last Chrome supported on Windows 8.
     build: {
       target: ['chrome109', 'firefox115', 'safari15.4'],

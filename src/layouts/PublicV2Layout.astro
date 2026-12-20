@@ -1,4 +1,7 @@
 ---
+import { inlineMotion } from '../utils/inlineMotion.mjs';
+import entranceBootstrap from '../scripts/early/entranceBootstrap.js?raw';
+import introBootstrap from '../scripts/early/introBootstrap.js?raw';
 import { safeInlineJson } from '../utils/safeInlineJson.mjs';
 import '../styles/v2/home-v2.css';
 import '../styles/v2/cookie-banner-v2.css';
@@ -170,110 +173,7 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
     )}
     {isPublicV2Motion && <V2PageTransition part="head" />}
     {isPublicV2Motion && !isToolPage && (
-      <script is:inline>
-        /* @minify-motion */
-        (() => {
-          const root = document.documentElement;
-          const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-          const profile = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? 'reduce'
-            : connection && connection.saveData
-              ? 'save-data'
-              : 'normal';
-
-          root.dataset.v2MotionProfile = profile;
-          root.dataset.v2EntranceState = 'armed';
-          window.__smu1EntranceFailSafe = window.setTimeout(() => {
-            if (root.dataset.v2EntranceController === 'ready') return;
-
-            const reason = 'controller-timeout';
-            [
-              '__smu1PageTransitionFailSafe',
-              '__smu1EntryFailSafe',
-              '__smu1EntryFailSafeCleanup'
-            ].forEach((key) => {
-              const timer = window[key];
-              if (typeof timer === 'number') window.clearTimeout(timer);
-              delete window[key];
-            });
-
-            root.dataset.v2EntranceState = 'fail-open';
-            root.dataset.v2EntranceController = 'fail-open';
-            root.dataset.v2EntryBootstrap = 'fail-open';
-            root.dataset.v2MotionState = 'fail-open';
-            root.dataset.v2PageBootstrap = 'fail-open';
-            root.dataset.v2PageBootstrapReason = reason;
-            root.dataset.v2PageState = 'fail-open';
-            delete root.dataset.v2MotionProfile;
-            delete root.dataset.v2ScrollLocked;
-            delete root.dataset.v2EntryLock;
-            delete root.dataset.v2PageLock;
-            root.classList.remove('v2-entry-js', 'v2-entry-scroll-locked', 'v2-page-transition-locked');
-
-            document.querySelector('[data-v2-page-bootstrap-overlay]')?.remove();
-            const pageOverlay = document.querySelector('[data-v2-page-transition]');
-            if (pageOverlay instanceof HTMLElement) {
-              pageOverlay.dataset.v2PageState = 'fail-open';
-              pageOverlay.dataset.v2PageFailure = reason;
-              pageOverlay.dataset.v2PageSettled = 'true';
-              delete pageOverlay.dataset.v2PageLock;
-            }
-
-            const motionRoot = document.querySelector('[data-v2-motion-root][data-v2-entry-mode="public"]');
-            if (motionRoot instanceof HTMLElement) {
-              motionRoot.dataset.v2EntranceState = 'fail-open';
-              motionRoot.dataset.v2EntranceController = 'fail-open';
-              motionRoot.dataset.v2MotionStatic = 'true';
-              motionRoot.dataset.v2MotionState = 'fail-open';
-              motionRoot.dataset.v2EntrySettled = 'true';
-              delete motionRoot.dataset.v2ScrollLocked;
-              delete motionRoot.dataset.v2EntranceActivation;
-              delete motionRoot.dataset.v2EntranceActivationId;
-              motionRoot.dispatchEvent(new CustomEvent('v2:entry-cancel', {
-                detail: { state: 'fail-open', reason }
-              }));
-              motionRoot.dispatchEvent(new CustomEvent('v2:entry-done', {
-                detail: { state: 'fail-open', reason }
-              }));
-            }
-
-            document.querySelectorAll('[data-v2-entry-root], [data-v2-entry-overlay]')
-              .forEach((element) => {
-                if (element instanceof HTMLElement) element.dataset.v2EntryState = 'fail-open';
-              });
-
-            document.querySelectorAll('[data-v2-entrance-role], [data-v2-entrance-runtime-role]')
-              .forEach((element) => {
-                if (!(element instanceof HTMLElement)) return;
-                element.dataset.v2EntranceNode = 'settled';
-                delete element.dataset.v2EntranceRuntimeRole;
-                element.style.removeProperty('--v2-entrance-duration');
-                element.style.removeProperty('will-change');
-                element.style.removeProperty('pointer-events');
-              });
-            document.querySelectorAll('[data-v2-scroll-state], [data-v2-scroll-group-state]')
-              .forEach((element) => {
-                if (!(element instanceof HTMLElement)) return;
-                if (element.hasAttribute('data-v2-scroll-state')) element.dataset.v2ScrollState = 'settled';
-                if (element.hasAttribute('data-v2-scroll-group-state')) element.dataset.v2ScrollGroupState = 'settled';
-                element.style.removeProperty('--v2-scroll-delay');
-                element.style.removeProperty('--v2-scroll-duration');
-                element.style.removeProperty('will-change');
-                element.style.removeProperty('pointer-events');
-              });
-            document.body?.classList.remove('v2-entry-scroll-locked');
-            if (document.body) {
-              delete document.body.dataset.v2EntryLock;
-              document.body.style.removeProperty('overflow');
-            }
-
-            document.dispatchEvent(new CustomEvent('v2:entrance-fail-open', {
-              detail: { state: 'fail-open', reason }
-            }));
-            delete window.__smu1EntranceFailSafe;
-          }, 1200);
-        })();
-      </script>
+      <script is:inline set:html={inlineMotion(entranceBootstrap)} />
     )}
     {[400, 500, 600, 700].map((weight) => <link
       href={withBase(`/assets/fonts/manrope/manrope-${weight}-latin-cyrillic.woff2`)}
@@ -319,91 +219,7 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
       </style>
     )}
     {isEntryEnabled && (
-      <script is:inline define:vars={{ entrySessionKey }}>
-        /* @minify-motion */
-        (() => {
-          const root = document.documentElement;
-          const params = new URLSearchParams(window.location.search);
-          const forcedReplay = params.get('intro') === 'replay' || params.get('intro') === 'slow';
-          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-          const saveData = Boolean(connection && connection.saveData);
-          let bootstrap = 'armed';
-
-          try {
-            if (root.dataset.v2PageBootstrap === 'arrival') {
-              if (root.dataset.v2PageVariant === 'calm' && !reducedMotion && !saveData) {
-                root.dataset.v2ImmediateEntry = 'true';
-              }
-              window.sessionStorage.setItem(entrySessionKey, 'seen');
-              bootstrap = 'static';
-            } else if (window.location.hash) {
-              window.sessionStorage.setItem(entrySessionKey, 'seen');
-              bootstrap = 'skipped';
-            } else if (reducedMotion || saveData) {
-              window.sessionStorage.setItem(entrySessionKey, 'seen');
-              bootstrap = 'static';
-            } else {
-              const alreadySeen = window.sessionStorage.getItem(entrySessionKey) === 'seen';
-              if (!forcedReplay && root.dataset.v2EntryEnabled === 'public') {
-                window.sessionStorage.setItem(entrySessionKey, 'seen');
-                root.dataset.v2ImmediateEntry = 'true';
-                bootstrap = 'static';
-              } else if (!forcedReplay && alreadySeen) {
-                bootstrap = 'static';
-              } else {
-                window.sessionStorage.setItem(entrySessionKey, 'seen');
-              }
-            }
-          } catch {
-            bootstrap = 'fail-open';
-          }
-
-          root.dataset.v2EntryBootstrap = bootstrap;
-          root.dataset.v2MotionState = bootstrap;
-          if (bootstrap !== 'armed') return;
-
-          root.classList.add('v2-entry-js');
-          root.classList.add('v2-entry-scroll-locked');
-          root.dataset.v2ScrollLocked = 'true';
-          window.__smu1EntryFailSafe = window.setTimeout(() => {
-            root.dataset.v2EntryBootstrap = 'fail-open';
-            root.dataset.v2MotionState = 'fail-open';
-            const motionRoot = document.querySelector('[data-v2-motion-root]');
-            const entryRoot = document.querySelector('[data-v2-entry-root]');
-            const header = document.querySelector('[data-home-v2-header]');
-            if (motionRoot instanceof HTMLElement) {
-              motionRoot.dataset.v2MotionState = 'fail-open';
-              motionRoot.dataset.v2MotionStatic = 'true';
-              motionRoot.dataset.v2CriticalStatus = 'controller-timeout';
-              motionRoot.querySelectorAll('[data-v2-reveal]').forEach((element) => {
-                if (element instanceof HTMLElement) element.dataset.v2RevealState = 'visible';
-              });
-              motionRoot.dispatchEvent(new CustomEvent('v2:entry-opening', {
-                detail: { state: 'fail-open' }
-              }));
-            }
-            if (entryRoot instanceof HTMLElement) entryRoot.dataset.v2EntryState = 'opening';
-            if (header instanceof HTMLElement) header.classList.add('is-ready');
-
-            window.__smu1EntryFailSafeCleanup = window.setTimeout(() => {
-              delete root.dataset.v2ScrollLocked;
-              delete root.dataset.v2EntryLock;
-              root.classList.remove('v2-entry-js', 'v2-entry-scroll-locked');
-              if (motionRoot instanceof HTMLElement) {
-                motionRoot.dataset.v2EntrySettled = 'true';
-                delete motionRoot.dataset.v2ScrollLocked;
-                motionRoot.dispatchEvent(new CustomEvent('v2:entry-done', {
-                  detail: { state: 'fail-open' }
-                }));
-              }
-              if (entryRoot instanceof HTMLElement) entryRoot.dataset.v2EntryState = 'fail-open';
-              document.body?.classList.remove('v2-entry-scroll-locked');
-              if (document.body) delete document.body.dataset.v2EntryLock;
-            }, 800);
-          }, 3900);
-        })();
-      </script>
+      <script is:inline set:html={inlineMotion(introBootstrap, { entrySessionKey })} />
     )}
     <noscript>
       <link
