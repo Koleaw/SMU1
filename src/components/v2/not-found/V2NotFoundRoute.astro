@@ -1,6 +1,7 @@
 ---
 import CatalogV2Layout from '../CatalogV2Layout.astro';
 import V2NotFoundPage from './V2NotFoundPage.astro';
+import notFoundStyles from '../../../styles/v2/not-found-v2.css?url&no-inline';
 import settings from '../../../content/site-settings/global.json';
 import { adminBinding } from '../../../admin/bindings/adminBinding';
 
@@ -14,6 +15,7 @@ const pageBinding = (fieldPath: string, tool = 'long-text', options: Record<stri
 ---
 
 <CatalogV2Layout
+  blockingStylesheetUrls={[notFoundStyles]}
   title={copy.seoTitle}
   description={copy.seoDescription}
   canonicalPath=""

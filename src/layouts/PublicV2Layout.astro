@@ -171,6 +171,7 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
     {isPublicV2Motion && <V2PageTransition part="head" />}
     {isPublicV2Motion && !isToolPage && (
       <script is:inline>
+        /* @minify-motion */
         (() => {
           const root = document.documentElement;
           const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -319,6 +320,7 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
     )}
     {isEntryEnabled && (
       <script is:inline define:vars={{ entrySessionKey }}>
+        /* @minify-motion */
         (() => {
           const root = document.documentElement;
           const params = new URLSearchParams(window.location.search);

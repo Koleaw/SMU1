@@ -3,7 +3,6 @@ import { v2Href as resolveV2Href } from '../../../utils/v2Routes';
 import { getV2TelegramLabel } from '../../../utils/v2SiteSettings';
 const withBase = (value: string) => resolveV2Href(value, Astro.url.pathname);
 import settings from '../../../content/site-settings/global.json';
-import '../../../styles/v2/not-found-v2.css';
 import { adminBinding } from '../../../admin/bindings/adminBinding';
 
 const phoneHref = `tel:${settings.phonePrimary.replace(/[^+\d]/g, '')}`;

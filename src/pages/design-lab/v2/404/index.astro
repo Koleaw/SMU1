@@ -1,11 +1,13 @@
 ---
 import CatalogV2Layout from '../../../../components/v2/CatalogV2Layout.astro';
 import V2NotFoundPage from '../../../../components/v2/not-found/V2NotFoundPage.astro';
+import notFoundStyles from '../../../../styles/v2/not-found-v2.css?url&no-inline';
 
 const currentPath = '/design-lab/v2/404/';
 ---
 
 <CatalogV2Layout
+  blockingStylesheetUrls={[notFoundStyles]}
   title="Страница не найдена — СМУ-1 V2"
   description="Изолированный V2-прототип страницы 404."
   canonicalPath=""
