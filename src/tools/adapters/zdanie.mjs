@@ -55,7 +55,7 @@ export function diagram(result, input, active = '') {
   const sx = (value) => x + value * scale, sy = (value) => y + h - value * scale;
   const selectedZone = Number(active.match(/^zones\.(\d+)\./)?.[1] ?? -1);
   const selectedOpening = Number(active.match(/^openings\.(\d+)\./)?.[1] ?? -1);
-  let body = label(28, 34, 'Предварительный план · наружный контур');
+  let body = '';
   body += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--tool-paper)" stroke="var(--tool-ink)" stroke-width="2"/>`;
   g.zones.forEach((zone, index) => {
     if (!zone.complete) return;
@@ -78,15 +78,15 @@ export function diagram(result, input, active = '') {
     body += label((a[0] + b[0]) / 2 + (vertical ? opening.side === 'east' ? -10 : 10 : 0), (a[1] + b[1]) / 2 + (vertical ? 8 : opening.side === 'south' ? -13 : 27), `П${index + 1}`, `text-anchor="${vertical ? opening.side === 'east' ? 'end' : 'start' : 'middle'}"`);
     body += '</g>';
   });
-  body += dimension(x, 76, x + w, 76, `L ${format(g.length)} мм`, 'length', active === 'length' ? active : '');
-  body += `<g transform="translate(85 ${y + h}) rotate(-90)">${dimension(0, 0, h, 0, `W ${format(g.width)} мм`, 'width', active === 'width' ? active : '')}</g>`;
-  body += label(x + w / 2, y + h + 30, '1 →', 'text-anchor="middle"') + label(x + w + 22, y + h / 2, '2 ↑') + label(x + w / 2, y - 10, '← 3', 'text-anchor="middle"') + label(x - 20, y + h / 2, '4 ↓', 'text-anchor="end"');
+  body += dimension(x, 53, x + w, 53, `L ${format(g.length)} мм`, 'length', active === 'length' ? active : '');
+  body += `<g transform="translate(47 ${y + h}) rotate(-90)">${dimension(0, 0, h, 0, `W ${format(g.width)} мм`, 'width', active === 'width' ? active : '')}</g>`;
+  body += label(x + w / 2, y + h + 30, '1 →', 'text-anchor="middle"') + label(x + w + 22, y + h / 2, '2 ↑') + label(x + w / 2, y - 16, '← 3', 'text-anchor="middle"') + label(x - 20, y + h / 2, '4 ↓', 'text-anchor="end"');
   body += `<circle cx="${x}" cy="${y + h}" r="4" fill="var(--tool-ink)"/>` + label(x - 8, y + h + 28, '0', 'text-anchor="end"');
   const mmValue = value => value === null ? 'неизвестно' : `${format(value)} мм`;
   body += label(28, 426, `Наружная высота: ${mmValue(g.externalHeight)}`);
   body += label(28, 458, `Требуемая полезная высота: ${mmValue(g.usefulHeight)}`);
   const legends = [...g.zones.map((zone, i) => `<li><strong>З${i + 1}</strong> — ${escape(zone.label)}: ${escape(mmValue(zone.length))} × ${escape(mmValue(zone.width))}; X ${escape(mmValue(zone.x))}, Y ${escape(mmValue(zone.y))}${zone.complete ? '' : ' · на плане не размещена'}</li>`), ...g.openings.map((opening, i) => `<li><strong>П${i + 1}</strong> — ${escape(opening.label)}: ширина ${escape(mmValue(opening.width))}, высота ${escape(mmValue(opening.height))}; сторона ${engine.sideNames[opening.side].slice(0, 1)}, начало ${escape(mmValue(opening.position))}${opening.complete ? '' : ' · на плане не размещён'}</li>`)];
-  return `<div class="tool-building-plan">${svg(body, 'Предварительный план задания. Зоны — прямоугольники, проёмы — пунктир, стороны пронумерованы.', 480)}<p class="tool-hint">Масштаб: 1 мм = ${escape(format(scale, 4))} ед. схемы. X вправо, Y вверх от нижнего левого угла. Номера сторон условные, ориентация по сторонам света не задана.</p>${legends.length ? `<ul class="tool-plan-legend">${legends.join('')}</ul>` : ''}<p class="tool-hint">Толщина стен, перегородки, колонны и противопожарные расстояния не показаны. Размеры проёмов требуют согласования с изготовителем.</p></div>`;
+  return `<div class="tool-building-plan">${svg(body, 'Предварительный план задания. Зоны — прямоугольники, проёмы — пунктир, стороны пронумерованы.', 480)}<p class="tool-hint">X вправо, Y вверх от нижнего левого угла. Номера сторон условные, ориентация по сторонам света не задана.</p>${legends.length ? `<ul class="tool-plan-legend">${legends.join('')}</ul>` : ''}<p class="tool-hint">Толщина стен, перегородки, колонны и противопожарные расстояния не показаны. Размеры проёмов требуют согласования с изготовителем.</p></div>`;
 }
 
 export const printDiagram = (result, input) => diagram(result, input);

@@ -51,7 +51,7 @@ export function diagram(result, input, active = '') {
   body += label(28, 516, `Шов ${format(g.seam)} мм · зазор ${format(g.gap)} мм`, ['seam', 'gap'].includes(active) ? 'class="is-active"' : '');
   const edges = Object.entries(g.edgeCuts).filter(([, sizes]) => sizes.length).map(([side, sizes]) => `${({ left: 'слева', right: 'справа', top: 'сверху', bottom: 'снизу' })[side]} ${sizes.map(size => format(size)).join(' / ')} мм`).join('; ');
   const legend = [['full', 'Целая'], ['cut', 'Подрезанная'], ['narrow', 'Узкая подрезка']].map(([category, name]) => `<span style="display:inline-block;margin-right:12px"><span aria-hidden="true" style="display:inline-block;width:12px;height:12px;background:${colors[category]};border:1px solid #687579"></span> ${name}</span>`).join('');
-  return svg(body, 'Раскладка плитки. Целые элементы синие, подрезанные бежевые, узкие подрезки оранжевые.', 550) + `<p class="tool-hint">${legend}</p><p class="tool-hint">Крайние подрезки: <strong>${escape(edges || 'нет')}</strong>.</p><p class="tool-hint">Масштаб: 1 мм = ${escape(format(scale, 4))} ед. схемы. Штриховой контур — полезное поле. Узкие подрезки обведены для различимости; все ${escape(format(g.tiles.length))} элементов сохранены в расчёте.</p>`;
+  return svg(body, 'Раскладка плитки. Целые элементы синие, подрезанные бежевые, узкие подрезки оранжевые.', 550) + `<p class="tool-hint">${legend}</p><p class="tool-hint">Крайние подрезки: <strong>${escape(edges || 'нет')}</strong>.</p><p class="tool-hint">Штриховой контур — полезное поле. Узкие подрезки обведены для различимости; все ${escape(format(g.tiles.length))} элементов сохранены в расчёте.</p>`;
 }
 export function extra(result) {
   const t = result.totals;

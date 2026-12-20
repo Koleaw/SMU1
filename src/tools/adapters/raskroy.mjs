@@ -172,13 +172,13 @@ function diagramForGroup(grouped, input, active = '') {
   });
   const uniqueDetails = [...new Set(details)];
   const title = repeats > 1 ? `Карты ${numberText} · ${repeats} одинаковых схем` : `Карта ${map.number} · заготовка ${map.sourceOrdinal}`;
-  return `<section class="tool-cut-map"><h3>${escape(title)}</h3><p class="tool-hint">${escape(map.profile)} · ${escape(map.material)} · ID ${escape(map.sourceId)}. Линейный масштаб: 1 мм = ${escape(format(scale, 4))} ед. схемы.</p>${svg(body, `${title}. ${map.profile}, ${map.material}. Длина ${map.length} мм.`, 275)}<ul class="tool-cut-parts">${uniqueDetails.map((detail) => `<li>${escape(detail)}</li>`).join('')}</ul>${repeats > 1 ? '<p class="tool-hint">Размеры одинаковы во всех картах группы. Номера экземпляров деталей и физических заготовок приведены в ведомости.</p>' : ''}</section>`;
+  return `<section class="tool-cut-map"><h3>${escape(title)}</h3><p class="tool-hint">${escape(map.profile)} · ${escape(map.material)}</p>${svg(body, `${title}. ${map.profile}, ${map.material}. Длина ${map.length} мм.`, 275)}<ul class="tool-cut-parts">${uniqueDetails.map((detail) => `<li>${escape(detail)}</li>`).join('')}</ul>${repeats > 1 ? '<p class="tool-hint">Размеры одинаковы во всех картах группы. Номера экземпляров деталей и физических заготовок приведены в ведомости.</p>' : ''}</section>`;
 }
 
 export function diagram(result, input, active = '') {
   if (!result.maps.length) return '<p class="tool-hint">Ни одна деталь не размещена. Причины указаны в результате; добавьте подходящие заготовки или варианты закупки.</p>';
   const grouped = mapGroups(result);
-  const header = `<p class="tool-hint">${result.maps.length} карт, ${grouped.length} разных схем. Размеры вдоль исходной заготовки в мм. Зелёный хвост — полезный остаток; штриховка — отход или торцовка; рыжие метки — пропилы.</p>`;
+  const header = '<p class="tool-hint">Размеры указаны в мм. Зелёный участок — полезный остаток, штриховка — отход или торцовка. Оранжевым отмечены пропилы.</p>';
   const visible = grouped.slice(0, 12).map((item) => diagramForGroup(item, input, active)).join('');
   const rest = grouped.length > 12 ? `<details class="tool-more-maps"><summary>Показать остальные схемы (${grouped.length - 12})</summary>${grouped.slice(12).map((item) => diagramForGroup(item, input, active)).join('')}</details>` : '';
   return header + visible + rest;

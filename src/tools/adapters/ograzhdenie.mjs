@@ -17,12 +17,12 @@ export function form(input) {
 const label = (x, y, value, attrs = '') => txt(x, y, value, `style="font-size:clamp(25px,calc(41px - 2vw),33px)" ${attrs}`);
 const dimension = (...args) => dim(...args).replace('<text ', '<text style="font-size:clamp(25px,calc(41px - 2vw),33px)" ');
 const vertical = (x, y, height, value, key, active) => `<g transform="translate(${x} ${y + height}) rotate(-90)">${dimension(0, 0, height, 0, value, key, active)}</g>`;
-export function diagram(result, input, active = '') {
+export function plan(result, active = '') {
   const g = result.geometry;
   const scale = Math.min(500 / g.length, g.closed ? 270 / g.width : Infinity);
   const x = 145 + (500 - g.length * scale) / 2, y = g.closed ? 120 + (270 - g.width * scale) / 2 : 225;
   const w = g.length * scale, h = g.width * scale;
-  let body = label(28, 36, 'План осей опор · размеры в мм');
+  let body = '';
   const point = (px, py) => [x + px * scale, y + py * scale];
   const selectedOpeningIndex = Number(active.match(/^openings\.(\d+)\./)?.[1] ?? 0);
   const selected = g.openings[selectedOpeningIndex];
@@ -34,33 +34,45 @@ export function diagram(result, input, active = '') {
     const [x1, y1] = point(opening.x1, opening.y1), [x2, y2] = point(opening.x2, opening.y2);
     body += `<path d="M${x1} ${y1}L${x2} ${y2}" fill="none" stroke="#b34e14" stroke-width="${selected === opening ? 5 : 3}" stroke-dasharray="10 6"/>`;
   }
-  const nodeLabelStride = g.nodes.length <= 22 ? 1 : Math.ceil(g.nodes.length / 16);
+  // ViewBox units. Skip crowded labels, never the supports or the full schedule.
+  const labels = [];
   for (let i = 0; i < g.nodes.length; i++) {
     const node = g.nodes[i], [nx, ny] = point(node.x, node.y);
     const special = node.roles.includes('corner') || node.openingIds.length;
     body += `<circle cx="${nx}" cy="${ny}" r="${special ? 5 : 3.5}" fill="var(--tool-paper)" stroke="${node.openingIds.length ? '#b34e14' : 'var(--tool-ink)'}" stroke-width="2"/>`;
-    if (i % nodeLabelStride === 0 && (g.nodes.length <= 22 || special)) {
-      const isTop = node.y === 0, isBottom = node.y === g.width && g.closed;
-      const ly = isTop ? ny + 29 : isBottom ? ny - 15 : ny + 8;
-      const lx = !isTop && !isBottom ? nx + (node.x === 0 ? 14 : -14) : nx;
-      body += txt(lx, ly, node.id, `style="font-size:clamp(21px,calc(37px - 2vw),29px)" text-anchor="${!isTop && !isBottom ? node.x === 0 ? 'start' : 'end' : 'middle'}"`);
-    }
+    if (g.nodes.length > 22 && !special) continue;
+    const isTop = node.y === 0, isBottom = node.y === g.width && g.closed;
+    const ly = isTop ? ny + 35 : isBottom ? ny - 15 : ny + 8;
+    const offset = node.id.length * 8 + 12;
+    const lx = node.x === 0 ? nx + offset : node.x === g.length ? nx - offset : nx;
+    if (g.closed && (ly < y + 23 || ly > y + h - 10)) continue;
+    if (labels.some(p => Math.abs(p.x - lx) < Math.max(node.id.length, p.len) * 18 + 10 && Math.abs(p.y - ly) < 33)) continue;
+    labels.push({ x: lx, y: ly, len: node.id.length });
+    body += txt(lx, ly, node.id, 'style="font-size:clamp(21px,calc(37px - 2vw),28px)" text-anchor="middle"');
   }
-  body += dimension(x, 78, x + w, 78, `L ${format(g.length)} мм`, 'length', active);
+  body += dimension(x, 53, x + w, 53, `L ${format(g.length)} мм`, 'length', active);
   if (g.closed) {
-    body += vertical(81, y, h, `W ${format(g.width)} мм`, 'width', active);
+    body += vertical(47, y, h, `W ${format(g.width)} мм`, 'width', active);
     body += label(x + w / 2, y - 23, '1 →', 'text-anchor="middle"') + label(x + w + 24, y + h / 2, '2 ↓') + label(x + w / 2, y + h + 40, '← 3', 'text-anchor="middle"') + label(x - 22, y + h / 2, '↑ 4', 'text-anchor="end"');
   } else body += label(x, y - 28, 'Сторона 1 →');
   if (selected) {
     const [x1, y1] = point(selected.x1, selected.y1), [x2, y2] = point(selected.x2, selected.y2);
     const key = `openings.${selectedOpeningIndex}.width`;
-    const name = selected.name.length > 24 ? `${selected.name.slice(0, 22)}…` : selected.name;
-    body += label(28, 488, `${name}: ${format(selected.width)} мм по осям`, active.startsWith(`openings.${selectedOpeningIndex}.`) ? 'class="is-active"' : '');
     if (selected.side === 0 || selected.side === 2) body += dimension(Math.min(x1, x2), selected.side === 0 ? y1 - 3 : y1 + 3, Math.max(x1, x2), selected.side === 0 ? y1 - 3 : y1 + 3, '', key, active);
     else body += vertical(selected.side === 1 ? x1 + 5 : x1 - 5, Math.min(y1, y2), Math.abs(y2 - y1), '', key, active);
   }
-  const sampled = g.nodes.length > 22 ? ' Подписи узлов на схеме показаны выборочно; полная нумерация и координаты сохранены в ведомости.' : '';
-  return svg(body, 'Оси ограждения. Кружки — уникальные опорные узлы; пунктир — проёмы.', 530) + `<p class="tool-hint">Синий — пролёты; оранжевый пунктир — проёмы. Кружки обозначают центры опор. Стрелки показывают начало отсчёта сторон.${escape(sampled)}</p><p class="tool-hint">Масштаб: 1 мм = ${escape(format(scale, 4))} ед. схемы. Высота ограждения: ${escape(format(g.height))} мм.</p>`;
+  return {
+    svg: svg(body, 'Оси ограждения. Кружки обозначают центры опор, пунктиром показаны проёмы.', 454),
+    sampled: labels.length < g.nodes.length,
+    selected
+  };
+}
+
+export function diagram(result, input, active = '') {
+  const { svg, sampled, selected } = plan(result, active);
+  const opening = selected ? `<p class="tool-hint"><strong>${escape(selected.name)}</strong> — ${escape(format(selected.width))} мм по осям</p>` : '';
+  const legend = sampled ? ' Полный список опор с координатами смотрите в ведомости.' : '';
+  return svg + opening + `<p class="tool-hint">Высота ограждения — ${escape(format(result.geometry.height))} мм. Кружки обозначают центры опор, пунктиром показаны проёмы. Стрелки задают направление отсчёта.${legend}</p>`;
 }
 export function extra(result) {
   const steps = [...new Set(result.geometry.sections.map(section => format(section.step)))];
