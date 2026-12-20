@@ -28,7 +28,7 @@
     "sectionNav": {
       "label": "Разделы направления",
       "items": [
-        { "id": "landscaping-proof", "label": "Реальный объект", "order": 10, "isActive": true },
+        { "id": "landscaping-proof", "label": "Наши объекты", "order": 10, "isActive": true },
         { "id": "landscaping-scope", "label": "Виды работ", "order": 20, "isActive": true },
         { "id": "landscaping-contexts", "label": "Для каких территорий", "order": 30, "isActive": true },
         { "id": "landscaping-brief", "label": "Для расчёта", "order": 40, "isActive": true },

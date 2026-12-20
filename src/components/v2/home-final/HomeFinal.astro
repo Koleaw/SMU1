@@ -46,7 +46,7 @@ const directionBinding = (
   renderer: { family: 'home', variant: 'direction-card' },
   owner: { collection: direction.ownerCollection, slug: direction.slug }, fieldPath,
   stableItemId: direction.slug, scope: 'shared', tool,
-  affectedRoutes: ['/', direction.href], permissions: { edit: true, reorder: false, delete: false },
+  affectedRoutes: ['/', '/o-nas/', direction.href], permissions: { edit: true, reorder: false, delete: false },
   ...options
 });
 const homeDirectionCardBinding = (id: string, field: string, tool = 'short-text') => {
@@ -186,7 +186,7 @@ const globalHrefDisposition = (fieldPath: string, reason: string) => adminDispos
                 decoding="async"
                 style={`object-fit:${direction.imageFit};object-position:${direction.imagePosition};`}
                 {...directionBinding(direction, 'homeImage', 'media', {
-                  role: 'home-direction-image', multiple: false, affectedRoutes: ['/']
+                  role: 'home-direction-image', multiple: false, affectedRoutes: ['/', '/o-nas/']
                 })}
               />}
               <span class="hf-direction__veil" aria-hidden="true"></span>
@@ -210,7 +210,7 @@ const globalHrefDisposition = (fieldPath: string, reason: string) => adminDispos
                   decoding="async"
                   style={`object-fit:${direction.slug === 'topiarii' ? 'contain' : 'cover'};object-position:center;`}
                   {...directionBinding(direction, 'homeImage', 'media', {
-                    role: 'home-direction-image', multiple: false, affectedRoutes: ['/']
+                    role: 'home-direction-image', multiple: false, affectedRoutes: ['/', '/o-nas/']
                   })}
                 />}
                 <span class="hf-direction-rail__copy">
@@ -239,7 +239,7 @@ const globalHrefDisposition = (fieldPath: string, reason: string) => adminDispos
               decoding="async"
               style={`object-fit:${landscapingCard.direction.imageFit};object-position:${landscapingCard.direction.imagePosition};`}
               {...directionBinding(landscapingCard.direction, 'homeImage', 'media', {
-                role: 'home-direction-image', multiple: false, affectedRoutes: ['/']
+                role: 'home-direction-image', multiple: false, affectedRoutes: ['/', '/o-nas/']
               })}
             />}
             <span class="hf-direction__veil" aria-hidden="true"></span>

@@ -284,13 +284,33 @@ const companyHeroRelationBinding = pageBinding('companyHeroProjectSlug', 'relati
           {directions.map((item, index) => (
             <li class:list={{ 'practical-company__direction-break': index === 5 }}>
               <a href={withBase(item.href)}>
+                {item.image && (
+                  <figure class="practical-company__direction-image">
+                    <V2ResponsiveImage
+                      src={item.image}
+                      alt=""
+                      role="card"
+                      loading="lazy"
+                      decoding="async"
+                      sizes="(max-width: 760px) 25vw, (max-width: 1200px) 14vw, 180px"
+                      style={`object-fit:${item.slug === 'topiarii' ? 'contain' : item.imageFit};object-position:${item.imagePosition};`}
+                      {...adminBinding(Astro.url, {
+                        renderer: { family: 'practical', variant: 'company-direction' },
+                        owner: { collection: item.ownerCollection, slug: item.slug },
+                        fieldPath: 'homeImage', stableItemId: item.slug, scope: 'shared',
+                        tool: 'media', role: 'home-direction-image', multiple: false,
+                        affectedRoutes: ['/', pageRoute]
+                      })}
+                    />
+                  </figure>
+                )}
                 <strong {...adminBinding(Astro.url, {
                   renderer: { family: 'practical', variant: 'company-direction' }, owner: { collection: item.ownerCollection, slug: item.slug },
-                  fieldPath: 'title', stableItemId: item.slug, scope: 'shared', tool: 'heading', affectedRoutes: [pageRoute, item.href]
+                  fieldPath: 'title', stableItemId: item.slug, scope: 'shared', tool: 'heading', affectedRoutes: ['/', pageRoute, item.href]
                 })}>{item.title}</strong>
                 <span {...adminBinding(Astro.url, {
                   renderer: { family: 'practical', variant: 'company-direction' }, owner: { collection: item.ownerCollection, slug: item.slug },
-                  fieldPath: 'shortDescription', stableItemId: item.slug, scope: 'shared', tool: 'long-text', affectedRoutes: [pageRoute, item.href]
+                  fieldPath: 'shortDescription', stableItemId: item.slug, scope: 'shared', tool: 'long-text', affectedRoutes: ['/', pageRoute, item.href]
                 })}>{item.description}</span>
               </a>
             </li>

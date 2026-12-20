@@ -763,3 +763,35 @@
     transition: none;
   }
 }
+
+/* Two different lists for customer files and product specifications. */
+:root[data-v2-public-route] .home-v2-body .custom-order-v2 {
+  & .custom-order-hero__copy h1 { font-size: clamp(32px, 5vw, 86px); letter-spacing: -.045em; line-height: 1.04; }
+  & .custom-order-brief { border: 0; }
+  & .custom-order-brief__content { align-items: start; gap: clamp(26px,4vw,72px); grid-template-columns: minmax(0, .85fr) minmax(0,1.15fr); }
+  & .custom-order-brief__column { padding: 0; border: 0; }
+  & .custom-order-brief__column:first-child { padding: clamp(22px, 2.6vw, 46px); background: #eaf1f9; }
+  & .custom-order-brief__intro { min-height: 0; padding-bottom: 20px; }
+  & .custom-order-brief__intro p { font-size: clamp(16px, 1.2vw, 20px); }
+  & .custom-order-sources { gap: 16px; }
+  & .custom-order-sources li { display: block; min-height: 0; border: 0; padding: 0; }
+  & .custom-order-sources li::before { display: none; }
+  & .custom-order-sources li span { font-size: 16px; }
+  & .custom-order-themes { border: none; }
+  & .custom-order-themes > li { padding-block: 12px; min-height: 0; border: none; }
+  & .custom-order-themes > li h4 { font-size: 17px; }
+  & .custom-order-themes > li ul li { font-size: 15px; }
+  & .custom-order-directions { border: none; }
+  & .custom-order-directions__links { display: flex; flex-wrap: wrap; gap: 8px 26px; border: none; }
+  & .custom-order-directions__links li { border: none; }
+  & .custom-order-directions__links li a { padding: 0; border: none; min-height: 44px; }
+  @media (max-width: 900px) {
+    & .custom-order-brief__content { grid-template-columns: 1fr; }
+    & .custom-order-brief__column { grid-column: 1; }
+    & .custom-order-hero__copy h1 { font-size: clamp(30px, 9.6vw, 52px); }
+  }
+  @media (max-width: 480px) {
+    & .custom-order-sources { grid-template-columns: 1fr; gap: 12px; }
+  }
+}
+
