@@ -284,6 +284,16 @@ const activateAction = async (action, mode) => {
 };
 
 const executeAction = async (action, mode) => {
+  const galleryThumb = action.dataActions?.some((key) => key === 'data-v2-gallery-thumb' || key === 'data-v2-project-gallery-thumb');
+  // The preceding Enter can leave this thumbnail selected, regardless of its
+  // inventory state. Exercise both activation modes from a different frame.
+  if (galleryThumb) await browser.evaluate(`(() => {
+    const thumb = document.querySelector('[data-h6-action-id="${action.id}"]');
+    if (thumb?.getAttribute('aria-pressed') === 'true') {
+      thumb.closest('[data-v2-product-gallery],[data-v2-project-gallery]')
+        ?.querySelector('[data-v2-gallery-next],[data-v2-project-gallery-next]')?.click();
+    }
+  })()`);
   const before = await preparedActionState(action.id);
   if (!before?.visible || before.disabled || (mode === 'click' && !before.interactable)) return { mode, status: 'state-changed-before-execution', before };
   const eventIndex = events.length;
@@ -308,6 +318,8 @@ const executeAction = async (action, mode) => {
   });
   const actionRequests = requests.slice(requestIndex);
   const unexpectedMutationRequests = actionRequests.filter((request) => !['GET', 'HEAD', 'OPTIONS'].includes(request.method));
+  const galleryFrameChanged = !galleryThumb || (JSON.parse(before.fingerprint).pressed === 'false'
+    && after && JSON.parse(after.fingerprint).pressed === 'true');
   const observableChange = Boolean(before && (!after || before.fingerprint !== after.fingerprint
     || searchOpenState && before.fingerprint !== searchOpenState.fingerprint));
   return {
@@ -322,7 +334,7 @@ const executeAction = async (action, mode) => {
     events: actionEvents,
     requests: actionRequests,
     unexpectedMutationRequests,
-    status: !focusPrepared || (searchSemantics ? searchSemantics.status !== 'pass' : !observableChange && !action.selected) || failures.length || unexpectedMutationRequests.length ? 'fail' : 'pass'
+    status: !focusPrepared || !galleryFrameChanged || (searchSemantics ? searchSemantics.status !== 'pass' : !observableChange && !action.selected) || failures.length || unexpectedMutationRequests.length ? 'fail' : 'pass'
   };
 };
 
