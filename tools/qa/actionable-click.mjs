@@ -65,7 +65,7 @@ export function visibleClickPoint(element, { nestedControls = false } = {}) {
 
 // CDP dispatches coordinates without Playwright's actionability checks. Wait for
 // layout/scroll handlers and a stable, unobstructed target before dispatching once.
-export async function clickWhenReady(browser, selector, { scroll = true, timeoutMs = 8000, dismissToasts = false, nestedControls = false } = {}) {
+export async function clickWhenReady(browser, selector, { scroll = true, timeoutMs = 8000, dismissToasts = false, nestedControls = false, canvasBindingId = '' } = {}) {
   const deadline = Date.now() + timeoutMs;
   let last = null;
   while (Date.now() < deadline) {
@@ -81,7 +81,21 @@ export async function clickWhenReady(browser, selector, { scroll = true, timeout
       const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
       if (rect.width < 1 || rect.height < 1 || style.visibility === 'hidden' || style.display === 'none') return { ready: false, reason: 'hidden' };
       if (['x', 'y', 'width', 'height'].some(key => Math.abs(rect[key] - before[key]) > 0.25)) return { ready: false, reason: 'moving' };
-      return (${visibleClickPoint.toString()})(element, { nestedControls: ${JSON.stringify(nestedControls)} });
+      const point = (${visibleClickPoint.toString()})(element, { nestedControls: ${JSON.stringify(nestedControls)} });
+      const bindingId = ${JSON.stringify(canvasBindingId)};
+      if (bindingId && ['outside-viewport', 'clipped-by-ancestor'].includes(point.reason)) {
+        // A late layout change can move an initially visible control below the
+        // iframe fold. Scroll the same source, never its independent overlay.
+        // The next probe still requires a stable, exposed native click target.
+        const canvas = document.querySelector('#veFrame');
+        const source = canvas?.contentDocument?.querySelector('[data-smu1-binding-id="' + CSS.escape(bindingId) + '"]');
+        const box = source?.getBoundingClientRect();
+        if (element.dataset.bindingId === bindingId && box?.width && box.height
+          && (box.top >= canvas.clientHeight || box.bottom <= 0)) {
+          source.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+        }
+      }
+      return point;
     })()`);
     if (last?.ready) {
       const point = { x: last.x, y: last.y };

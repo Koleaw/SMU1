@@ -487,7 +487,9 @@ const runCanvasRouteAudit = async () => {
           // A visible overlay can extend beyond the clipped canvas. Its full
           // rectangle's centre may be outside the browser, or over a child.
           // Dispatch only into the stable, hit-tested visible portion.
-          await clickWhenReady(browser, `.ve-overlay-target[data-binding-id=${JSON.stringify(snapshot.overlayPoint.bindingId || '')}]`, { scroll: false });
+          await clickWhenReady(browser, `.ve-overlay-target[data-binding-id=${JSON.stringify(snapshot.overlayPoint.bindingId || '')}]`, {
+            scroll: false, canvasBindingId: snapshot.overlayPoint.bindingId
+          });
           const inspectorDeadline = Date.now() + 2_500;
           while (Date.now() < inspectorDeadline) {
             contextual = await browser.evaluate(`(() => {

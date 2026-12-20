@@ -36,6 +36,22 @@ test('coordinate clicks wait for motion, visibility and hit-testing, then activa
     }`);
     const candidates = await browser.evaluate(`['clipped','visible'].map(id=>({id,point:(${visibleClickPoint.toString()})(document.getElementById(id))}))`);
     assert.deepEqual(candidates.filter(candidate=>candidate.point.ready).map(candidate=>candidate.id), ['visible'], 'selection excludes a target clipped by its ancestor, despite its on-screen bounding box');
+    await browser.evaluate(`(() => {
+      document.body.innerHTML='<div style="position:fixed;left:8px;top:8px;width:300px;height:200px;overflow:clip"><iframe id="veFrame" style="border:0;width:100%;height:100%"></iframe><button id="binding" data-binding-id="product:description" style="position:absolute;left:10px;width:200px;height:48px">Edit</button></div>';
+      const doc = veFrame.contentDocument;
+      doc.body.innerHTML='<div style="height:1400px"><p data-smu1-binding-id="product:description" style="position:absolute;margin:0;top:192px;height:48px">Description</p></div>';
+      const text = doc.querySelector('p');
+      const sync = () => { binding.style.top = text.getBoundingClientRect().top + 'px'; };
+      sync(); veFrame.contentWindow.addEventListener('scroll', sync);
+      binding.onclick = () => window.count++;
+    })()`);
+    assert.equal(await browser.evaluate(`(${visibleClickPoint.toString()})(binding).ready`), true);
+    await browser.evaluate(`veFrame.contentDocument.querySelector('p').style.top = binding.style.top = '249px'`);
+    await assert.rejects(clickWhenReady(browser, '#binding', { scroll: false, canvasBindingId: 'other', timeoutMs: 200 }), /clipped-by-ancestor|outside-viewport/);
+    assert.equal(await browser.evaluate('window.count'), 2);
+    await clickWhenReady(browser, '#binding', { scroll: false, canvasBindingId: 'product:description' });
+    assert.ok(await browser.evaluate('veFrame.contentWindow.scrollY > 0'));
+    assert.equal(await browser.evaluate('window.count'), 3);
   } finally {
     await browser.close(); await server.close();
     // mkdtemp returned this exact owned test directory.
