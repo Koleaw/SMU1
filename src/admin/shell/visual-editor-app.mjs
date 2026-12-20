@@ -2002,6 +2002,21 @@ export async function startVisualEditor() {
   }
 
   const overlayRender = createOverlayRenderGuard(replaceOverlay);
+  // The edit handles sit above the iframe. A vertical gesture on a photo
+  // should scroll the page beneath it just like a gesture in the gaps.
+  overlay.addEventListener('wheel', (event) => {
+    if (event.defaultPrevented || !event.cancelable || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+      || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    const page = frame.contentDocument?.scrollingElement;
+    if (!page || (event.deltaY < 0
+      ? page.scrollTop <= 0
+      : page.scrollTop + page.clientHeight >= page.scrollHeight - 1)) return;
+    const unit = event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? page.clientHeight
+      : event.deltaMode === WheelEvent.DOM_DELTA_LINE ? parseFloat(getComputedStyle(page).lineHeight) || 16
+      : 1;
+    event.preventDefault();
+    frame.contentWindow?.scrollBy({ top: event.deltaY * unit, behavior: 'instant' });
+  }, { passive: false });
   overlay.addEventListener('pointerdown', (event) => {
     // A drag handle is still a click until native dragstart. Preserve its node
     // during that press too; dragstart below restores live auto-scroll geometry.
