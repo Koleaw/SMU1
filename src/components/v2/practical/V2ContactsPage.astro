@@ -17,12 +17,12 @@ const tel = (value: string) => value.replace(/[^+\d]/g, '');
 const regions = getV2Regions(settings);
 const telegramLabel = getV2TelegramLabel(settings);
 const constructorUrl = new URL(yandex.map.constructorSrc);
-const mapWidgetUrl = new URL('https://yandex.ru/map-widget/v1/');
-for (const key of ['lang', 'scroll', 'um']) {
+const mapWidgetUrl = new URL('https://yandex.ru/maps/');
+for (const key of ['lang', 'um']) {
   const value = constructorUrl.searchParams.get(key);
   if (value) mapWidgetUrl.searchParams.set(key, value);
 }
-mapWidgetUrl.searchParams.set('source', 'constructor-api');
+mapWidgetUrl.searchParams.set('source', 'constructorLink');
 const routeUrl = new URL('https://yandex.ru/maps/');
 routeUrl.searchParams.set('mode', 'routes');
 routeUrl.searchParams.set('rtext', `~${settings.address}`);
@@ -135,7 +135,7 @@ const routeDisposition = (fragment: string, reason: string) => adminDisposition(
         <div class="practical-contacts__map-actions">
         <a class="practical-contacts__route" href={routeUrl.toString()} target="_blank" rel="noopener noreferrer"
           {...routeDisposition('map-directions', 'Маршрут строится в Яндекс Картах по адресу из настроек компании.')}
-        >Построить маршрут <span aria-hidden="true">↗</span></a>
+        >Построить маршрут <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
         <a
           class="practical-contacts__map-link"
           href={mapWidgetUrl.toString()}
@@ -215,14 +215,3 @@ const routeDisposition = (fragment: string, reason: string) => adminDisposition(
     </div>
   </section>
 </article>
-
-<style>
-  .practical-contacts__map { display: flex; flex-direction: column; }
-  .practical-contacts__map > :global(.practical-yandex-map) { flex: 1 0 auto; }
-  .practical-contacts__map-actions { display: flex; flex-wrap: wrap; align-items: stretch; background: #253b40; }
-  .practical-contacts__map-actions a { display: flex; flex: 1 1 15rem; align-items: center; justify-content: space-between; gap: 1rem; min-height: 58px; padding: 16px 20px; border: 0; background: transparent; color: #faf8f1; font-weight: 600; text-decoration: none; }
-  .practical-contacts__map-actions .practical-contacts__route { background: #d4b68a; color: #172c31; }
-  .practical-contacts__map-actions a:hover { text-decoration: underline; text-underline-offset: .25em; }
-  .practical-contacts__map-actions a:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
-  .practical-contacts__map-actions .practical-contacts__route:focus-visible { outline-color: #172c31; }
-</style>

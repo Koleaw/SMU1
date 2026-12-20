@@ -79,7 +79,7 @@ const editorAttributes = Astro.props.editorAttributes ?? {};
               || !frame.getAttribute('src') || frame.src === 'about:blank') return;
             observer?.disconnect();
             window.clearTimeout(timeoutId);
-            if (status) status.textContent = 'Карта загружена.';
+            if (status) status.textContent = 'Открыт виджет Яндекс Карт. Если карта не видна, воспользуйтесь ссылками ниже.';
             placeholder?.setAttribute('hidden', '');
             map.dataset.v2MapState = 'ready';
           });
@@ -148,14 +148,13 @@ const editorAttributes = Astro.props.editorAttributes ?? {};
 </script>
 
 <style>
-  .practical-yandex-map { background: #253b40; color: #faf8f1; }
   .practical-yandex-map__placeholder { gap: 10px; }
-  .practical-yandex-map__placeholder p { color: #dedfd9; max-width: 32ch; }
+  .practical-yandex-map__placeholder p { color: var(--hv2-muted); max-width: 32ch; }
   .practical-yandex-map__placeholder strong { font-size: 1.3rem; }
-  .practical-yandex-map__placeholder svg { margin-bottom: 6px; color: #d4b68a; }
+  .practical-yandex-map__placeholder svg { margin-bottom: 6px; color: var(--hv2-action); }
   .practical-yandex-map__placeholder [data-v2-map-message] { font-size: .875rem; }
-  .practical-yandex-map__placeholder button { border-color: #d4b68a; background: #d4b68a; color: #172c31; }
+  .practical-yandex-map__placeholder button { border-color: var(--hv2-action); background: var(--hv2-action); color: white; }
   .practical-yandex-map__placeholder button[hidden] { display: none; }
-  .practical-yandex-map__placeholder button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-  .practical-yandex-map noscript { color: #faf8f1; }
+  .practical-yandex-map__placeholder button:focus-visible { outline: 2px solid var(--hv2-focus); outline-offset: 4px; }
+  .practical-yandex-map noscript { color: var(--hv2-text); }
 </style>
