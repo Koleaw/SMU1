@@ -739,7 +739,7 @@ body.home-v2-body:has([data-home-final-root]) {
   }
 
   .home-final .hf-section-head {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 32px;
   }
 
@@ -762,22 +762,22 @@ body.home-v2-body:has([data-home-final-root]) {
 
   .home-final .hf-direction {
     grid-column: 1 / -1;
-    min-height: 0;
+    height: auto;
     padding: 20px;
   }
 
   .home-final .hf-direction--construction {
-    height: 328px;
+    min-height: 328px;
   }
 
   .home-final .hf-direction--metals {
-    height: 304px;
+    min-height: 304px;
   }
 
   .home-final .hf-direction--furniture,
   .home-final .hf-direction--fences {
     grid-column: auto;
-    height: 288px;
+    min-height: 288px;
     padding: 16px;
   }
 
@@ -787,7 +787,7 @@ body.home-v2-body:has([data-home-final-root]) {
   }
 
   .home-final .hf-direction--landscaping {
-    height: 280px;
+    min-height: 280px;
   }
 
   .home-final .hf-direction__meta {
@@ -903,16 +903,16 @@ body.home-v2-body:has([data-home-final-root]) {
   }
 
   .home-final .hf-direction--construction {
-    height: 300px;
+    min-height: 300px;
   }
 
   .home-final .hf-direction--metals {
-    height: 284px;
+    min-height: 284px;
   }
 
   .home-final .hf-direction--furniture,
   .home-final .hf-direction--fences {
-    height: 270px;
+    min-height: 270px;
     padding: 20px;
   }
 
@@ -1056,6 +1056,14 @@ body.home-v2-body:has([data-home-final-root]) {
 @media (max-width: 760px) {
   :root[data-v2-public-route] .home-v2-body .home-final .hf-hero__copy h1 {
     font-size: clamp(1.875rem, 10.4vw, 3.75rem);
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  .home-final .hf-direction__body { min-width: 0; }
+  .home-final .hf-section-head h2,
+  .home-final .hf-direction__body strong {
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
   .home-final .hf-hero__lead { margin-top: 16px; }
   .home-final .hf-actions { margin-top: 22px; gap: 10px; }

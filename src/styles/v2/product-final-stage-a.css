@@ -2254,7 +2254,9 @@
   .catalog-v2[data-catalog-v2-root][data-product-final-prototype='premium-product'] .v2-premium-solution > .hv2-grid,
   .catalog-v2[data-catalog-v2-root][data-product-final-prototype='premium-product'] .v2-premium-adaptation > .hv2-grid,
   .catalog-v2[data-catalog-v2-root][data-product-final-prototype='premium-product'] .v2-premium-delivery > .hv2-grid {
-    row-gap: 34px;
+    /* Each child spans all 12 columns here. Eleven desktop gutters would
+       make the text wider than the screen even with zero-width columns. */
+    gap: 34px 0;
   }
 
   .catalog-v2[data-catalog-v2-root][data-product-final-prototype='premium-product'] .v2-premium-solution header,

@@ -409,7 +409,8 @@
   pointer-events: auto;
   visibility: visible;
   opacity: 1;
-  transition-delay: 0s;
+  /* Keyboard users can move to a link before the first painted frame. */
+  transition: opacity 110ms ease;
 }
 
 .hv2-dropdown__links {
@@ -469,11 +470,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The global 0.01ms duration would otherwise transition inherited
+     visibility as well, leaving an open link unfocusable in WebKit. */
+  .hv2-dropdown .hv2-dropdown__panel,
+  .hv2-dropdown .hv2-dropdown__panel * {
+    transition-property: none !important;
+  }
+
   .hv2-dropdown__links :is(a, .hv2-menu-video-toggle),
   .hv2-dropdown.is-open .hv2-dropdown__links :is(a, .hv2-menu-video-toggle) {
     transform: none;
-    transition: opacity 80ms linear;
-    transition-delay: 0s;
   }
 }
 

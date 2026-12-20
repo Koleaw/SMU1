@@ -85,7 +85,7 @@
 :root[data-v2-public-route='true'] .home-v2-body .practical-company__directions { padding-block: clamp(64px, 7vw, 104px); }
 :root[data-v2-public-route='true'] .home-v2-body .practical-legal__layout { max-width: 1120px; grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr); gap: 56px; }
 :root[data-v2-public-route='true'] .home-v2-body .practical-legal__document { width: min(100%, 780px); }
-:root[data-v2-public-route='true'] .home-v2-body .practical-v2.practical-v2--legal .practical-legal__document h1 { font-size: clamp(28px, 3vw, 44px); line-height: 1.15; overflow-wrap: normal !important; hyphens: auto; }
+:root[data-v2-public-route='true'] .home-v2-body .practical-v2.practical-v2--legal .practical-legal__document h1 { font-size: clamp(28px, 3vw, 44px); line-height: 1.15; overflow-wrap: anywhere !important; hyphens: auto; }
 :root[data-v2-public-route='true'] .home-v2-body .practical-legal__document :is(p, li) { font-size: 16px; line-height: 1.75; }
 :root[data-v2-public-route='true'] .home-v2-body .not-found-v2 { min-height: 0; }
 :root[data-v2-public-route='true'] .home-v2-body .not-found-v2__contacts span { font-size: 12px; }
@@ -187,6 +187,24 @@
   white-space: nowrap;
   overflow-wrap: normal;
   word-break: normal;
+}
+@media (max-width: 760px) {
+  .home-v2-body .v2-direct-contact__intro h2 {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+
+  .home-v2-body .hv2-footer .hv2-footer__legal {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: 12px;
+  }
+
+  /* Allow a larger phone number to use the card padding before it wraps. */
+  :root[data-v2-public-route='true'] .home-v2-body .practical-contact-card[href^='tel:'] > strong {
+    margin-inline: clamp(-12px, 50% - 4.45em, 0px);
+    white-space: normal;
+    text-wrap: balance;
+  }
 }
 /* Direction sections retain full content tracks when their desktop grid collapses. */
 @media (max-width: 980px) {
