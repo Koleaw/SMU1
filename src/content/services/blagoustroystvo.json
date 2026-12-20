@@ -4,9 +4,9 @@
   "shortDescription": "Дворы, входные группы, зоны отдыха и хозяйственные площадки с подбором конструкций и монтажом.",
   "homeOrder": 6,
   "homeImage": "/uploads/project-da0872c68d9a09f0a7d2f995.jpg",
-  "heroKicker": "Благоустройство под задачу",
+  "heroKicker": "Работы на участке",
   "heroTitle": "Благоустройство территорий",
-  "heroDescription": "Выполняем благоустройство общественных, коммерческих, производственных и частных территорий — от отдельных элементов и МАФ до комплекса работ на площадке.",
+  "heroDescription": "Устраиваем дорожки и площадки, монтируем ограждения и навесы. Изготавливаем и устанавливаем уличную мебель.",
   "order": 1,
   "showOnHome": true,
   "isActive": true,
@@ -14,8 +14,8 @@
   "placeholderLabel": "Фото или рендер благоустройства будет добавлен позже",
   "seoTitle": "Благоустройство территорий",
   "seoDescription": "Благоустройство частных, коммерческих и общественных территорий: МАФ, входные группы, зоны отдыха, ограждения, навесы и хозяйственные зоны.",
-  "contactTitle": "Рассчитаем благоустройство вашей территории",
-  "contactDescription": "Пришлите фотографии территории, размеры, план, эскиз, дизайн-проект, ТЗ или краткое описание задачи. Уточним состав работ, изделия и монтаж.",
+  "contactTitle": "Расчёт благоустройства",
+  "contactDescription": "Пришлите план территории или несколько фотографий. Укажите площадь участка и какие работы нужны.",
   "contactTelegramLabel": "Получить расчёт",
   "contactEmailLabel": "Email",
   "contactPhoneLabel": "Позвонить",
@@ -29,30 +29,30 @@
       "label": "Разделы направления",
       "items": [
         { "id": "landscaping-proof", "label": "Реальный объект", "order": 10, "isActive": true },
-        { "id": "landscaping-scope", "label": "Что благоустраиваем", "order": 20, "isActive": true },
+        { "id": "landscaping-scope", "label": "Виды работ", "order": 20, "isActive": true },
         { "id": "landscaping-contexts", "label": "Для каких территорий", "order": 30, "isActive": true },
-        { "id": "landscaping-brief", "label": "С чем обратиться", "order": 40, "isActive": true },
+        { "id": "landscaping-brief", "label": "Для расчёта", "order": 40, "isActive": true },
         { "id": "contact", "label": "Контакты", "order": 50, "isActive": true }
       ]
     },
-    "types": { "eyebrow": "Состав благоустройства" },
-    "scope": { "eyebrow": "Территории и объекты" },
-    "brief": { "eyebrow": "Для первого обсуждения" },
+    "types": { "eyebrow": "На участке" },
+    "scope": { "eyebrow": "Благоустройство" },
+    "brief": { "eyebrow": "Подготовка к расчёту" },
     "proof": {
-      "eyebrow": "Выполненная территория",
-      "title": "Благоустройство на реальном объекте",
-      "description": "Реальный объект показывает благоустройство как связанную работу с территорией, а не набор отдельных изделий.",
+      "eyebrow": "Курган",
+      "title": "Городские пространства",
+      "description": "На набережной Тобола благоустроили участок у реки, в сквере на улице Гоголя отремонтировали отдельные элементы.",
       "linkLabel": "Смотреть полный объект",
       "supportingLinkLabel": "Смотреть объект"
     },
     "related": {
-      "eyebrow": "Дальше по задаче",
+      "eyebrow": "Ещё в СМУ-1",
       "title": "Смежные направления",
       "items": [
         { "id": "street-furniture", "targetCollection": "product-sections", "targetSlug": "ulichnaya-mebel", "eyebrow": "Изделия для территории", "description": "Лавочки, урны, вазоны, велопарковки и другие изделия для организации пространства.", "order": 10, "isActive": true },
-        { "id": "fences", "targetCollection": "product-sections", "targetSlug": "ograzhdeniya-i-zabory", "eyebrow": "Границы и зонирование", "description": "Отдельное направление для ограждений, заборов и элементов зонирования территории.", "order": 20, "isActive": true },
+        { "id": "fences", "targetCollection": "product-sections", "targetSlug": "ograzhdeniya-i-zabory", "eyebrow": "Границы и зонирование", "description": "Секции, калитки, ворота и ограждения для площадок.", "order": 20, "isActive": true },
         { "id": "canopies", "targetCollection": "product-sections", "targetSlug": "navesy-i-kozyrki", "eyebrow": "Защищённые пространства", "description": "Навесы и козырьки для входных, хозяйственных и других зон объекта.", "order": 30, "isActive": true },
-        { "id": "construction", "targetCollection": "services", "targetSlug": "stroitelstvo-i-remonty", "eyebrow": "Работы на объекте", "description": "Более широкий комплекс строительных, ремонтных и монтажных работ на площадке.", "order": 40, "isActive": true }
+        { "id": "construction", "targetCollection": "services", "targetSlug": "stroitelstvo-i-remonty", "eyebrow": "Работы на объекте", "description": "Строительство, реконструкция и ремонт зданий.", "order": 40, "isActive": true }
       ]
     },
     "contactEyebrow": "Обсудить проект",
@@ -62,8 +62,8 @@
     {
       "type": "cardGrid",
       "sectionId": "landscaping-scope",
-      "title": "Что благоустраиваем",
-      "intro": "От отдельных элементов до связанного пространства",
+      "title": "Виды работ",
+      "intro": "Можно заказать комплексное благоустройство или отдельные работы на территории.",
       "theme": "light",
       "grid": "3",
       "isActive": true,
@@ -86,7 +86,7 @@
         {
           "id": "landscaping-recreation",
           "title": "Зоны отдыха",
-          "text": "Связанные площадки для отдыха, ожидания и общения с необходимыми элементами территории.",
+          "text": "Площадки для отдыха и встреч со скамьями и другой уличной мебелью.",
           "order": 30,
           "isActive": true
         },
@@ -120,7 +120,7 @@
         },
         {
           "id": "landscaping-custom",
-          "title": "Индивидуальные работы по задаче",
+          "title": "По вашему проекту",
           "text": "Работы по ТЗ, эскизу, дизайн-проекту, фотографии территории или описанию задачи.",
           "order": 80,
           "isActive": true
@@ -131,7 +131,7 @@
       "type": "listPanel",
       "sectionId": "landscaping-contexts",
       "title": "Для каких территорий",
-      "intro": "Дворы, общественные пространства, коммерческие и производственные территории — там, где важен связанный результат.",
+      "intro": "Подбираем изделия и планируем работы с учётом назначения участка.",
       "theme": "light",
       "columns": 2,
       "isActive": true,
@@ -150,8 +150,8 @@
     {
       "type": "listPanel",
       "sectionId": "landscaping-brief",
-      "title": "С чем можно обратиться",
-      "intro": "Для первого обсуждения достаточно тех материалов, которые уже есть. По ним можно понять территорию, состав задачи и предметно обсудить дальнейшие работы.",
+      "title": "Что прислать",
+      "intro": "Начните с фотографии участка и примерных размеров. Если есть проект, приложите его к письму.",
       "theme": "light",
       "columns": 3,
       "isActive": true,

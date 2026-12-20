@@ -4,9 +4,9 @@
   "shortDescription": "Основания, монтаж и работы по ТЗ — до подтверждённой сборки зданий и производственных цехов.",
   "homeOrder": 7,
   "homeImage": "/uploads/img-20250724-134235-1783272745917.jpg",
-  "heroKicker": "Строительство и ремонты",
-  "heroTitle": "Строительство и ремонты",
-  "heroDescription": "Для производственных, коммерческих и частных объектов: подготовка площадок, основания и фундаменты, каркасные здания, входные и хозяйственные зоны, монтаж и ремонт по ТЗ.",
+  "heroKicker": "Строительно-монтажные работы",
+  "heroTitle": "Строительство и реконструкция",
+  "heroDescription": "Готовим площадку, заливаем фундаменты, собираем каркасные здания. Ремонтируем производственные, коммерческие и частные объекты.",
   "order": 2,
   "showOnHome": true,
   "isActive": true,
@@ -14,8 +14,8 @@
   "placeholderLabel": "Фото или рендер объекта будет добавлен позже",
   "seoTitle": "Строительно-монтажные работы",
   "seoDescription": "Строительные и монтажные работы для частных, коммерческих и производственных объектов: основания, входные группы, хозяйственные зоны, монтаж конструкций и работы по ТЗ.",
-  "contactTitle": "Рассчитаем работы для вашего объекта",
-  "contactDescription": "Пришлите фотографии объекта или площадки, размеры, план, эскиз, чертёж, ТЗ или краткое описание задачи. Уточним состав строительных, ремонтных и монтажных работ.",
+  "contactTitle": "Обсудим работы на объекте",
+  "contactDescription": "Опишите, что предстоит построить или отремонтировать. Укажите адрес и размеры объекта, приложите фотографии или проект.",
   "contactTelegramLabel": "Получить расчёт",
   "contactEmailLabel": "Email",
   "contactPhoneLabel": "Позвонить",
@@ -29,28 +29,28 @@
       "label": "Разделы направления",
       "items": [
         { "id": "construction-proof", "label": "Реальный объект", "order": 10, "isActive": true },
-        { "id": "construction-scope", "label": "Что делаем", "order": 20, "isActive": true },
+        { "id": "construction-scope", "label": "Состав работ", "order": 20, "isActive": true },
         { "id": "construction-contexts", "label": "Для каких объектов", "order": 30, "isActive": true },
-        { "id": "construction-brief", "label": "С чем обратиться", "order": 40, "isActive": true },
+        { "id": "construction-brief", "label": "Для расчёта", "order": 40, "isActive": true },
         { "id": "contact", "label": "Контакты", "order": 50, "isActive": true }
       ]
     },
-    "types": { "eyebrow": "Виды работ" },
-    "scope": { "eyebrow": "Контекст работ" },
-    "brief": { "eyebrow": "Для первого обсуждения" },
+    "types": { "eyebrow": "На площадке" },
+    "scope": { "eyebrow": "Строительство" },
+    "brief": { "eyebrow": "Подготовка к расчёту" },
     "proof": {
       "eyebrow": "Выполненные работы",
-      "title": "Результат на реальных объектах",
-      "description": "Завершённые здания и точный состав выполненных работ на производственной территории.",
+      "title": "Промышленная площадка",
+      "description": "Фундаменты и сборка цехов в Кургане.",
       "linkLabel": "Смотреть полный объект",
       "supportingLinkLabel": "Смотреть объект"
     },
     "related": {
-      "eyebrow": "Дальше по задаче",
+      "eyebrow": "Ещё в СМУ-1",
       "title": "Смежные направления",
       "items": [
-        { "id": "metalworks", "targetCollection": "product-sections", "targetSlug": "metallokonstruktsii-dlya-biznesa", "eyebrow": "Металлическая часть объекта", "description": "Если задача ограничена металлическим каркасом, конструкцией или отдельным узлом, смотрите направление «Металлоконструкции».", "order": 10, "isActive": true },
-        { "id": "landscaping", "targetCollection": "services", "targetSlug": "blagoustroystvo-territoriy", "eyebrow": "Организация территории", "description": "Если главным результатом должна стать организованная территория с МАФ, ограждениями, входными, хозяйственными или зонами отдыха, смотрите направление «Благоустройство территорий».", "order": 20, "isActive": true },
+        { "id": "metalworks", "targetCollection": "product-sections", "targetSlug": "metallokonstruktsii-dlya-biznesa", "eyebrow": "Металлическая часть объекта", "description": "Каркасы зданий, фермы, опоры и монтажные узлы.", "order": 10, "isActive": true },
+        { "id": "landscaping", "targetCollection": "services", "targetSlug": "blagoustroystvo-territoriy", "eyebrow": "Организация территории", "description": "Пешеходные зоны, уличная мебель, ограждения и озеленение.", "order": 20, "isActive": true },
         { "id": "canopies", "targetCollection": "product-sections", "targetSlug": "navesy-i-kozyrki", "eyebrow": "Отдельная конструкция", "description": "Навесы и козырьки как самостоятельная задача для входной, хозяйственной или технической зоны.", "order": 30, "isActive": true }
       ]
     },
@@ -61,8 +61,8 @@
     {
       "type": "cardGrid",
       "sectionId": "construction-scope",
-      "title": "Что делаем",
-      "intro": "От подготовки площадки до готового или преобразованного объекта",
+      "title": "Состав работ",
+      "intro": "Обсудим каждый этап отдельно, если часть работ ведёт другой подрядчик.",
       "theme": "light",
       "grid": "3",
       "isActive": true,
@@ -119,7 +119,7 @@
         },
         {
           "id": "construction-custom",
-          "title": "Строительно-монтажные работы по задаче",
+          "title": "Работы по вашему ТЗ",
           "text": "Работы по ТЗ, чертежу, эскизу или замеру с уточнением состава на конкретном объекте.",
           "order": 80,
           "isActive": true
@@ -130,7 +130,7 @@
       "type": "listPanel",
       "sectionId": "construction-contexts",
       "title": "Для каких объектов",
-      "intro": "Объекты и площадки, где требуется согласованный комплекс строительных, ремонтных или монтажных работ.",
+      "intro": "До начала работ уточняем состояние здания, доступ на площадку и границы работ.",
       "theme": "light",
       "columns": 2,
       "isActive": true,
@@ -149,8 +149,8 @@
     {
       "type": "listPanel",
       "sectionId": "construction-brief",
-      "title": "С чем можно обратиться",
-      "intro": "Для первого обращения не нужен полный комплект документации. Достаточно тех материалов, которые уже есть: по ним можно понять площадку, состояние объекта и состав задачи.",
+      "title": "Что прислать",
+      "intro": "Достаточно краткого описания и фотографий объекта. Если есть план и размеры, приложите их к письму.",
       "theme": "light",
       "columns": 3,
       "isActive": true,

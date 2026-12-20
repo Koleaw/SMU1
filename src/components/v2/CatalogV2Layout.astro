@@ -8,6 +8,7 @@ import { getV2Scope, productionV2Path } from '../../utils/v2Routes';
 import catalogStylesheetUrl from '../../styles/v2/catalog-v2.css?url';
 import productFinalStylesheetUrl from '../../styles/v2/product-final-stage-a.css?url';
 import catalogPolishStylesheetUrl from '../../styles/v2/catalog-public-polish.css?url';
+import serviceStylesheetUrl from '../../styles/v2/service-composition.css?url';
 import settings from '../../content/site-settings/global.json';
 import { adminBinding, adminDisposition, isLocalAdminCanvas } from '../../admin/bindings/adminBinding';
 
@@ -111,6 +112,7 @@ const directionTheme = /(?:^|\/)topiarii(?:\/|$)/.test(themePath) ? 'topiary'
     catalogStylesheetUrl,
     ...(Astro.props.blockingStylesheetUrls ?? []),
     ...(productFinalEnabled ? [productFinalStylesheetUrl] : []),
+    ...(['metal', 'landscape', 'construction', 'topiary'].includes(directionTheme ?? '') ? [serviceStylesheetUrl] : []),
     ...(['hub', 'category', 'standard-product', 'premium-product'].includes(productFinalPrototype ?? '') ? [catalogPolishStylesheetUrl] : [])
   ]}
 >

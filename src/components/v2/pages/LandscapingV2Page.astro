@@ -18,6 +18,7 @@ import {
   selectV2ProjectMedia,
   selectV2ProjectMediaItems
 } from '../mediaRoleAdapter';
+import V2TaskTools from '../V2TaskTools.astro';
 import PlaceDirectionBrief from '../place/PlaceDirectionBrief.astro';
 import PlaceDirectionContexts from '../place/PlaceDirectionContexts.astro';
 import PlaceDirectionProjects from '../place/PlaceDirectionProjects.astro';
@@ -199,6 +200,8 @@ const blockBinding = (block: unknown, field: 'title' | 'intro' | 'items', tool: 
     descriptionBinding={blockBinding(briefBlock, 'intro', 'long-text')}
     itemsBinding={blockBinding(briefBlock, 'items', 'list', 'string')}
   />
+
+  <V2TaskTools tools={["maf"]} />
 
   <DirectionV2Related
     eyebrow={presentation.related.eyebrow}
