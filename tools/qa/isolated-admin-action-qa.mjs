@@ -87,9 +87,15 @@ const branch = activeBranch || '(detached)';
 const sourceSHA = await git(sourceRoot, ['rev-parse', 'HEAD']);
 if (!/^[a-f0-9]{40}$/u.test(sourceSHA)) throw new Error('The current source SHA is invalid.');
 
-const fixtureBase = process.platform === 'win32'
+const defaultFixtureBase = process.platform === 'win32'
   ? path.join(path.parse(sourceRoot).root, 'CodexTemp', 'smu1-h6-admin-actions')
   : path.join(os.tmpdir(), 'smu1-h6-admin-actions');
+const fixtureBase = process.env.SMU1_ADMIN_QA_TEMP_ROOT
+  ? path.resolve(process.env.SMU1_ADMIN_QA_TEMP_ROOT, 'admin-actions')
+  : defaultFixtureBase;
+if (path.relative(sourceRoot, fixtureBase) === '' || isWithin(sourceRoot, fixtureBase)) {
+  throw new Error('Admin action QA needs a temporary directory outside the source checkout.');
+}
 await mkdir(fixtureBase, { recursive: true });
 const fixtureRoot = await mkdtemp(path.join(fixtureBase, 'run-'));
 const checkoutRoot = path.join(fixtureRoot, 'checkout');

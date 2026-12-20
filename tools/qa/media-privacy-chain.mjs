@@ -155,9 +155,15 @@ if (!/^[a-f0-9]{40}$/u.test(sourceSHA)) throw new Error('Invalid exact source SH
 const releaseArtifactFiles = discoverArtifactFiles(path.join(sourceRoot, 'dist'));
 const releaseArtifactFingerprint = fingerprintArtifact(path.join(sourceRoot, 'dist'), releaseArtifactFiles);
 
-const fixtureBase = process.platform === 'win32'
+const defaultFixtureBase = process.platform === 'win32'
   ? path.join(path.parse(sourceRoot).root, 'CodexTemp', 'smu1-h6-media-privacy')
   : path.join(os.tmpdir(), 'smu1-h6-media-privacy');
+const fixtureBase = process.env.SMU1_ADMIN_QA_TEMP_ROOT
+  ? path.resolve(process.env.SMU1_ADMIN_QA_TEMP_ROOT, 'media-privacy')
+  : defaultFixtureBase;
+if (path.relative(sourceRoot, fixtureBase) === '' || contained(sourceRoot, fixtureBase)) {
+  throw new Error('Media privacy QA needs a temporary directory outside the source checkout.');
+}
 await mkdir(fixtureBase, { recursive: true });
 const fixtureRoot = await mkdtemp(path.join(fixtureBase, 'run-'));
 const checkoutRoot = path.join(fixtureRoot, 'checkout');
