@@ -2142,9 +2142,10 @@ async function runAcceptance(options, bundle) {
         .filter((entry) => entry.method === 'POST' && entry.url.pathname.endsWith('/media/staging'));
 
       const retryStartedAt = telemetry.requests.length;
+      const retryLabel = 'Повторить незавершённые загрузки';
       const retryButton = await waitFor(browser, `(() => {
-        const button = Array.from(document.querySelectorAll('#veMediaBody button')).find((item) => item.textContent?.replace(/\\s+/gu, ' ').trim() === 'Повторить ошибки');
-        if (!button || button.disabled) return null;
+        const button = Array.from(document.querySelectorAll('#veMediaBody button')).find((item) => item.textContent?.replace(/\\s+/gu, ' ').trim() === ${json(retryLabel)});
+        if (!button || button.hidden || button.disabled) return null;
         button.dataset.acceptanceMediaRetry = 'true';
         return true;
       })()`, { label: 'retry failed media control' });
@@ -2158,8 +2159,8 @@ async function runAcceptance(options, bundle) {
       }
       await waitFor(browser, `(() => {
         const failed = document.querySelectorAll('#veMediaBody .ve-media-row[data-status="error"]');
-        const retry = Array.from(document.querySelectorAll('#veMediaBody button')).find((item) => item.textContent?.replace(/\\s+/gu, ' ').trim() === 'Повторить ошибки');
-        return failed.length === 1 && retry && !retry.disabled && document.querySelector('#veApp')?.dataset.mediaQueueRunning !== 'true' ? true : null;
+        const retry = Array.from(document.querySelectorAll('#veMediaBody button')).find((item) => item.textContent?.replace(/\\s+/gu, ' ').trim() === ${json(retryLabel)});
+        return failed.length === 1 && retry && !retry.hidden && !retry.disabled && document.querySelector('#veApp')?.dataset.mediaQueueRunning !== 'true' ? true : null;
       })()`, { timeoutMs: 30_000, intervalMs: 100, label: 'failed media retry completed' });
       const retryRequests = telemetry.requests.slice(retryStartedAt)
         .filter((entry) => entry.method === 'POST' && entry.url.pathname.endsWith('/media/staging'));
