@@ -47,19 +47,20 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.4",
-    "astro": "7.2.10"
+    "astro": "7.5.2"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.10",
-    "sharp": "0.35.4",
+    "sharp": "0.35.6",
     "typescript": "5.9.3"
   },
   "overrides": {
     "@astrojs/language-server": "2.16.16",
-    "fast-uri": "3.1.6",
+    "fast-uri": "3.1.9",
     "svgo": "4.1.0",
     "volar-service-yaml": "0.0.71",
     "yaml": "2.9.0",
-    "yaml-language-server": "1.24.0"
+    "yaml-language-server": "1.24.0",
+    "css-what": "8.1.0"
   }
 }
