@@ -74,7 +74,7 @@ const projectUiBinding = (fieldPath: string, tool = 'short-text') => adminBindin
           alt={media.alt}
           role={onHome ? 'gallery' : 'project'}
           sizes={onHome
-            ? 'auto, (max-width: 760px) calc(28vw - 8px), (max-width: 860px) calc(32vw - 20px), (min-width: 2200px) 330px, (min-width: 1600px) 253px, min(calc(16vw - 13px), 215px)'
+            ? 'auto, (max-width: 760px) calc(100vw - 32px), (min-width: 1920px) 900px, 47vw'
             : '(max-width: 760px) calc(100vw - 32px), 42vw'}
           loading={eager ? 'eager' : 'lazy'}
           fetchpriority={eager ? 'high' : 'auto'}

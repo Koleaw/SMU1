@@ -4,9 +4,9 @@
   "seoTitle": "СМУ-1 — производство изделий, металлоконструкции и благоустройство",
   "seoDescription": "СМУ-1 в Кургане: изделия, навесы, металлоконструкции, строительство и благоустройство территорий для коммерческих и общественных объектов.",
   "heroKicker": "СМУ-1 · Курган",
-  "heroTitle": "Стальные каркасы и конструкции",
-  "heroDescription": "Изготавливаем в своём цехе и монтируем на площадке. Пришлите чертёж, эскиз или размеры — обсудим состав работ и подготовим расчёт.",
-  "heroPrimaryLabel": "Обсудить расчёт",
+  "heroTitle": "Производство и строительство",
+  "heroDescription": "Изготавливаем и монтируем металлоконструкции. Строим и реконструируем здания, благоустраиваем территории.",
+  "heroPrimaryLabel": "Отправить ТЗ",
   "heroPrimaryHref": "#contact",
   "heroSecondaryLabel": "Наши работы",
   "heroSecondaryHref": "#selected-projects",
@@ -16,7 +16,7 @@
   "heroOverlayOpacity": 30,
   "showBadge": false,
   "pathwaysKicker": "СМУ-1 в одной фразе",
-  "pathwaysTitle": "Работы на площадке",
+  "pathwaysTitle": "Работы СМУ-1",
   "pathwayCards": [
     {
       "id": "home-pathway-catalog",
@@ -44,26 +44,26 @@
   "productsIntro": "Здесь собраны продуктовые направления компании для задач общественных, коммерческих и городских территорий.",
   "servicesTitle": "Услуги",
   "servicesIntro": "Сервисные направления для работ под задачу объекта: от подготовки решения до реализации на площадке.",
-  "trustTitle": "Выполненные объекты",
-  "trustText": "Благоустройство общественных пространств, изделия для города и работы на производственных площадках. Посмотрите, какие задачи мы решали на объектах.",
+  "trustTitle": "Архив объектов",
+  "trustText": "Посмотрите фотографии и состав работ по каждому объекту.",
   "trustImage": "/assets/images/objects/object-2.svg",
   "trustCaption": "Майское наполнение: фото реализованных объектов и фактические результаты работ.",
-  "contactTitle": "Обсудим ваш объект или конструкцию",
-  "contactDescription": "Опишите задачу по телефону, в Telegram или по email — уточним исходные данные и подготовим расчёт.",
-  "positioningSummary": "От фундаментов производственных зданий до пешеходных пространств города.",
+  "contactTitle": "Обсудим ваш проект",
+  "contactDescription": "Отправьте чертёж или техническое задание по электронной почте. По телефону можно уточнить детали заказа.",
+  "positioningSummary": "Промышленные площадки и городские пространства Кургана",
   "directionsEyebrow": "Направления",
-  "directionsTitle": "Что вам нужно сделать?",
-  "directionsDescription": "Выберите направление, чтобы посмотреть изделия, состав работ и выполненные объекты.",
+  "directionsTitle": "Строительство, монтаж и благоустройство",
+  "directionsDescription": "Выберите работы на объекте или закажите изделия из нашего цеха.",
   "projectsCtaLabel": "Смотреть все объекты",
   "relatedProjectSlugs": [
     "kompleks-rabot-na-proizvodstvennoy-territorii",
     "blagoustroystvo-naberezhnoy-reki-tobol"
   ],
   "gatewayProjectSlugs": [
-    "blagoustroystvo-naberezhnoy-reki-tobol",
-    "remont-skvera-na-ulitse-gogolya",
+    "gorodskie-kacheli-dlya-obshchestvennyh-territoriy",
     "kompleks-rabot-na-proizvodstvennoy-territorii",
-    "gorodskie-kacheli-dlya-obshchestvennyh-territoriy"
+    "remont-skvera-na-ulitse-gogolya",
+    "blagoustroystvo-naberezhnoy-reki-tobol"
   ],
   "homeDirectionCards": [
     { "id": "construction", "directionSlug": "stroitelstvo-i-remonty", "group": "feature", "className": "construction", "kicker": "Объектные работы", "order": 10, "isActive": true },
@@ -75,8 +75,8 @@
     { "id": "landscaping", "directionSlug": "blagoustroystvo-territoriy", "group": "wide", "className": "landscaping", "kicker": "Комплекс территории", "order": 70, "isActive": true }
   ],
   "intakeEyebrow": "Как начать работу",
-  "intakeTitle": "Пришлите то, что уже есть",
-  "intakeDescription": "Для первого разговора не нужен готовый комплект документов. Опишите задачу и приложите доступные вводные — по ним можно уточнить формат решения и расчёта.",
+  "intakeTitle": "Что прислать для расчёта",
+  "intakeDescription": "Укажите место работ и объём заказа. Если чертежей пока нет, приложите фото с размерами или эскиз от руки.",
   "intakeLinkLabel": "Изготовление на заказ",
   "intakeLinkHref": "/izgotovlenie-na-zakaz/",
   "intakeItems": [
