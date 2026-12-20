@@ -47,7 +47,7 @@
   "relatedProductSlugs": [],
   "showCustomProjectBlock": true,
   "customProjectTitle": "Обсудим эту модель",
-  "customProjectText": "Укажите модель «Вазон Горизонт», количество и пожелания к исполнению. Пришлите размеры, фото, эскиз, чертёж или ТЗ — обсудим задачу и подготовим расчёт.",
+  "customProjectText": "Укажите размеры и количество вазонов. Если нужно подобрать исполнение в тон другой уличной мебели, приложите её фотографию.",
   "priceMode": "on_request",
   "priceFrom": null,
   "currency": "RUB",

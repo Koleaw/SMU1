@@ -50,7 +50,7 @@
   "relatedProductSlugs": [],
   "showCustomProjectBlock": true,
   "customProjectTitle": "Обсудим эту модель",
-  "customProjectText": "Укажите модель «Контейнерная площадка закрытая», количество и пожелания к исполнению. Пришлите размеры, фото, эскиз, чертёж или ТЗ — обсудим задачу и подготовим расчёт.",
+  "customProjectText": "Укажите размеры площадки и число контейнеров. По плану или фотографии уточним, где расположить вход.",
   "priceMode": "on_request",
   "priceFrom": null,
   "currency": "RUB",

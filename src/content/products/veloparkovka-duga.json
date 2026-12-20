@@ -44,7 +44,7 @@
   "relatedProductSlugs": [],
   "showCustomProjectBlock": true,
   "customProjectTitle": "Обсудим эту модель",
-  "customProjectText": "Укажите модель «Велопарковка Дуга», количество и пожелания к исполнению. Пришлите размеры, фото, эскиз, чертёж или ТЗ — обсудим задачу и подготовим расчёт.",
+  "customProjectText": "Сколько мест нужно на парковке? Укажите размеры участка и приложите схему расстановки, если она есть.",
   "priceMode": "on_request",
   "priceFrom": null,
   "currency": "RUB",
