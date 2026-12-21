@@ -5,5 +5,13 @@ public/_media/h5/
 .env
 .env.local
 .env.admin.local
+.env.*
+!.env.example
+!.env.*.example
+.npmrc
+*.key
+*.p12
+*.pfx
+*.pem
 .admin-runtime/
 *.log

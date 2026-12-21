@@ -98,6 +98,8 @@ export function fingerprintArtifact(distRoot, relativeFiles = discoverArtifactFi
 
 export function inspectPublicArtifactIsolation(distRoot, relativeFiles = discoverArtifactFiles(distRoot)) {
   const forbiddenPatterns = [
+    ['private-key', /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/u],
+    ['local-credentials', /\b(?:ADMIN_PASSWORD_HASH|SESSION_SECRET|GITHUB_DEPLOY_TOKEN|GITHUB_TOKEN)["']?\s*[:=]\s*["']?[^\s"';,}]+/u],
     ['binding-metadata', /data-smu1-(?:binding|list-(?:item|field|value)|editor-(?:affordance|canvas|disposition))/iu],
     ['editor-render-flag', /__smu1_editor|editorSession|editorRevision/iu],
     ['admin-api-client', /\/api\/admin(?:\/|['"`?])/iu],
@@ -108,6 +110,12 @@ export function inspectPublicArtifactIsolation(distRoot, relativeFiles = discove
   const leaks = [];
   const adminHtml = relativeFiles.filter((relative) => relative.startsWith('admin/') && HTML_FILE.test(relative));
   for (const relative of relativeFiles) {
+    // Private files may have no extension or be binary. Block them before
+    // looking at the text corpus, and never copy any values into evidence.
+    if (/(?:^|\/)\.(?:env(?:\.[^/]*)?|npmrc|git|admin-runtime)(?:\/|$)|\.(?:pem|pfx|p12|key|sqlite3?|db|sql|log|bak|bundle)$/iu.test(relative)) {
+      leaks.push({ relative, kind: 'private-file' });
+      continue;
+    }
     if (!TEXT_ARTIFACT_FILE.test(relative)) continue;
     const body = fs.readFileSync(path.join(distRoot, relative), 'utf8');
     for (const [kind, pattern] of forbiddenPatterns) {

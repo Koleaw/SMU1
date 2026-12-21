@@ -97,6 +97,24 @@ test('route reconciliation reports concrete missing and unexpected URLs', () => 
   });
 });
 
+test('public artifact rejects private files and settings without reporting their values', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'smu1-artifact-privacy-'));
+  try {
+    await mkdir(path.join(root, 'assets'));
+    await writeFile(path.join(root, 'assets/site.js'), 'const config = {"SESSION_SECRET":"fixture-value"}');
+    await writeFile(path.join(root, 'assets/.env.production.local'), 'fixture-value');
+    await writeFile(path.join(root, 'backup.sqlite'), Buffer.from([1, 2, 3]));
+    await writeFile(path.join(root, 'key.txt'), '-----BEGIN PRIVATE KEY-----');
+    const audit = inspectPublicArtifactIsolation(root);
+    assert.equal(audit.clean, false);
+    assert.deepEqual(audit.leaks.map(issue => issue.kind).sort(),
+      ['local-credentials', 'private-file', 'private-file', 'private-key']);
+    assert.equal(JSON.stringify(audit).includes('fixture-value'), false);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('inert admin compatibility pages may share public prefetch but never an editor bundle', async () => {
   const temporaryRoot = await mkdtemp(path.join(os.tmpdir(), 'smu1-artifact-isolation-'));
   try {
