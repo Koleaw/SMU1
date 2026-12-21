@@ -19,7 +19,7 @@ test('project and product card business labels have exact shared owners', () => 
   assert.match(projectCard, /projectUiBinding\('archiveCardCtaLabel', 'link-label'\)/u);
   assert.match(projectCard, /project-archive-card-\$\{project\.slug\}-\$\{fieldPath\}/u);
   assert.match(projectCard, /scope: 'shared',[\s\S]{0,100}affectedRoutes/u);
-  assert.ok(projectCard.includes("...(onHome ? ['/'] : []), '/vypolnennye-obekty/', presentation.productionRoute"));
+  assert.ok(projectCard.includes("const affectedRoutes = ['/vypolnennye-obekty/', presentation.productionRoute]"));
 
   for (const [fieldPath, value] of Object.entries({
     cardPremiumLabel: 'Решение для объекта',

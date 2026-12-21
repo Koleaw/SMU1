@@ -23,17 +23,14 @@ test('Home and Company gateways use an explicit ordered project relation with ex
   const homeRenderer = read('src/components/v2/home-final/HomeFinal.astro');
   const companyRenderer = read('src/components/v2/practical/V2CompanyPage.astro');
 
-  assert.deepEqual(home.relatedProjectSlugs, [
-    'kompleks-rabot-na-proizvodstvennoy-territorii',
-    'blagoustroystvo-naberezhnoy-reki-tobol'
-  ]);
   assert.deepEqual(home.gatewayProjectSlugs, [
     'gorodskie-kacheli-dlya-obshchestvennyh-territoriy',
     'kompleks-rabot-na-proizvodstvennoy-territorii',
     'remont-skvera-na-ulitse-gogolya',
     'blagoustroystvo-naberezhnoy-reki-tobol'
   ]);
-  assert.ok(!home.relatedProjectSlugs.includes(home.gatewayProjectSlugs[0]));
+  assert.equal(home.relatedProjectSlugs, undefined);
+  assert.doesNotMatch(read('src/admin/metadata/editor-fields.mjs'), /group\('selected-projects'/u);
   assert.deepEqual(company.gatewayProjectSlugs, companySequence);
   assert.match(gateway, /const presentations = projectSlugs\.map/u);
   assert.match(gateway, /fieldPath: 'presentation\.archiveCoverMedia'/u);

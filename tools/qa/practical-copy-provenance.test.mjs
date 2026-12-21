@@ -29,8 +29,13 @@ test('Home owns button destinations and contact-channel labels separately from g
     assert.ok(getFieldCoverage('static-pages', fieldPath), fieldPath);
     assert.match(source, new RegExp(`home\.${fieldPath}`, 'u'), fieldPath);
   }
-  assert.ok(source.includes('id="selected-projects"'));
-  for (const slug of home.relatedProjectSlugs) {
+  const sections = [...source.matchAll(/<section class="(hf-[\w-]+)"|<(V2ProjectArchiveGateway)\b/gu)].map(match => match[1] || match[2]);
+  assert.deepEqual(sections.slice(0, 3), ['hf-hero', 'hf-directions', 'V2ProjectArchiveGateway']);
+  assert.equal(sections.filter(tag => tag === 'V2ProjectArchiveGateway').length, 1);
+  assert.doesNotMatch(source, /<V2ProjectCard\b|hf-projects/u);
+  assert.ok(source.includes('sectionId="projects"'));
+  assert.ok(read('src/components/v2/projects/V2ProjectArchiveGateway.astro').includes("variant === 'home' ? 'selected-projects'"));
+  for (const slug of home.gatewayProjectSlugs) {
     const project = readJson(`src/content/projects/${slug}.json`);
     assert.equal(project.isActive, true);
     assert.ok(project.shortDescription);

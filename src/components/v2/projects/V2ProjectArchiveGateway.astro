@@ -220,7 +220,8 @@ const selectionBinding = bindingOwner ? adminBinding(Astro.url, {
   style={`--gateway-crossfade-duration: ${CROSSFADE_MS}ms;`}
   {...selectionBinding}
 >
-  <div class:list={[
+  <!-- Keep links from the former featured gallery pointing to the project archive. -->
+  <div id={variant === 'home' ? 'selected-projects' : undefined} class:list={[
     'v2-project-archive-gateway__shell',
     variant === 'home' ? 'hf-shell hf-shell--editorial' : 'hv2-shell'
   ]}>

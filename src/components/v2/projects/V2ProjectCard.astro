@@ -15,7 +15,6 @@ interface Props {
   media?: V2ProjectMedia;
   mediaPosition?: string;
   eager?: boolean;
-  onHome?: boolean;
 }
 
 const {
@@ -24,13 +23,12 @@ const {
   headingLevel = 'h2',
   media = presentation.archiveCoverMedia,
   mediaPosition = presentation.archiveCoverPosition,
-  onHome = false,
   eager = false
 } = Astro.props as Props;
 const { project, location, v2Route } = presentation;
 const Heading = headingLevel;
 const showMedia = variant === 'visual' && Boolean(media);
-const affectedRoutes = [...(onHome ? ['/'] : []), '/vypolnennye-obekty/', presentation.productionRoute];
+const affectedRoutes = ['/vypolnennye-obekty/', presentation.productionRoute];
 const binding = (fieldPath: string, tool = 'long-text', options: Record<string, unknown> = {}) => adminBinding(Astro.url, {
   renderer: { family: 'project-card', variant }, owner: { collection: 'projects', slug: project.slug },
   fieldPath, stableItemId: project.slug, scope: 'shared', tool, affectedRoutes, ...options
@@ -54,7 +52,7 @@ const projectUiBinding = (fieldPath: string, tool = 'short-text') => adminBindin
   ]}
   data-v2-reveal
   data-v2-project-card
-  {...onHome ? {} : binding('order', 'reorder-item', { zoneId: 'project-archive', permissions: { edit: true, reorder: true, delete: false } })}
+  {...binding('order', 'reorder-item', { zoneId: 'project-archive', permissions: { edit: true, reorder: true, delete: false } })}
 >
   <a
     class="v2-project-card__card-link"
@@ -72,10 +70,8 @@ const projectUiBinding = (fieldPath: string, tool = 'short-text') => adminBindin
         <V2ResponsiveImage
           src={media.src}
           alt={media.alt}
-          role={onHome ? 'gallery' : 'project'}
-          sizes={onHome
-            ? 'auto, (max-width: 760px) calc(100vw - 32px), (min-width: 1920px) 900px, 47vw'
-            : '(max-width: 760px) calc(100vw - 32px), 42vw'}
+          role="project"
+          sizes="(max-width: 760px) calc(100vw - 32px), 42vw"
           loading={eager ? 'eager' : 'lazy'}
           fetchpriority={eager ? 'high' : 'auto'}
           decoding="async"

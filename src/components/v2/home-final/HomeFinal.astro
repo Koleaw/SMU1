@@ -8,8 +8,6 @@ import { getV2Regions, getV2TelegramLabel } from '../../../utils/v2SiteSettings'
 import HomeV2Footer from '../home-v2/HomeV2Footer.astro';
 import HomeV2Header from '../home-v2/HomeV2Header.astro';
 import { getHomeV2Presentation } from '../home-v2/homeV2Presentation';
-import V2ProjectCard from '../projects/V2ProjectCard.astro';
-import { loadPublishedV2ProjectPresentations } from '../projects/projectV2Data';
 import V2ProjectArchiveGateway from '../projects/V2ProjectArchiveGateway.astro';
 import V2ResponsiveImage from '../V2ResponsiveImage.astro';
 import '../../../styles/v2/home-final.css';
@@ -18,8 +16,6 @@ const path = (value: string) => v2Href(value, Astro.url.pathname);
 const copy = getHomeV2Presentation(home);
 const regionLine = getV2Regions(settings).join(' · ');
 const telegramLabel = getV2TelegramLabel(settings);
-const projects = await loadPublishedV2ProjectPresentations();
-const selectedProjects = (home.relatedProjectSlugs ?? []).flatMap((slug) => projects.filter(({ project }) => project.slug === slug));
 const directionBySlug = new Map(
   (await loadV2Directions()).filter((item) => item.showOnHome).map((item) => [item.slug, item])
 );
@@ -141,23 +137,6 @@ const globalHrefDisposition = (fieldPath: string, reason: string) => adminDispos
               {copy.heroSecondaryLabel}
             </a>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="hf-projects" id="selected-projects" aria-labelledby="selected-projects-title">
-      <div class="hf-shell hf-shell--editorial">
-        <header class="hf-projects__header">
-          <h2 id="selected-projects-title" {...homeBinding('pathwaysTitle', 'heading')}>{copy.positioningTitle}</h2>
-          <p {...homeBinding('positioningSummary', 'long-text')}>{copy.positioningSummary}</p>
-        </header>
-        <div class="hf-projects__list" {...homeBinding('relatedProjectSlugs', 'relation-list', {
-          label: 'Объекты на главной и их порядок', relationCollections: ['projects'],
-          permissions: { edit: true, reorder: true, delete: false }
-        })}>
-          {selectedProjects.map((presentation) => (
-            <V2ProjectCard presentation={presentation} headingLevel="h3" onHome />
-          ))}
         </div>
       </div>
     </section>

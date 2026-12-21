@@ -10,6 +10,11 @@
   background: var(--gateway-navy);
 }
 
+/* The root scroll padding already accounts for the fixed header. */
+.home-v2-body main .v2-project-archive-gateway--home .v2-project-archive-gateway__shell[id] {
+  scroll-margin-top: 0;
+}
+
 .v2-project-archive-gateway--company {
   padding-block: clamp(40px, 3vw, 64px);
   background: var(--hv2-steel-surface, var(--hv2-secondary-surface, #e8ecef));

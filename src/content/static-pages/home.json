@@ -55,10 +55,6 @@
   "directionsTitle": "Строительство, монтаж и благоустройство",
   "directionsDescription": "Выберите работы на объекте или закажите изделия из нашего цеха.",
   "projectsCtaLabel": "Смотреть все объекты",
-  "relatedProjectSlugs": [
-    "kompleks-rabot-na-proizvodstvennoy-territorii",
-    "blagoustroystvo-naberezhnoy-reki-tobol"
-  ],
   "gatewayProjectSlugs": [
     "gorodskie-kacheli-dlya-obshchestvennyh-territoriy",
     "kompleks-rabot-na-proizvodstvennoy-territorii",
