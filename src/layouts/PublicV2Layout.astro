@@ -797,6 +797,30 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
             directItems.forEach((itemElement, index) => writeParts(itemElement, scalarParts(value[index])));
           };
 
+          // Both poster fields share a picture, but one replacement must never
+          // clear the other viewport's source. Undo also restores its AVIF set.
+          const posterOriginals = new WeakMap();
+          const projectHomePoster = (element, binding, src) => {
+            if (binding?.renderer?.family !== 'home') return false;
+            if (binding.role === 'home-hero-poster-mobile' && element instanceof HTMLSourceElement) {
+              if (!src) element.removeAttribute('srcset');
+              else if (element.getAttribute('srcset') !== src) element.setAttribute('srcset', src);
+              return true;
+            }
+            if (binding.role !== 'home-hero-poster-desktop' || !(element instanceof HTMLImageElement)) return false;
+            const avif = element.closest('picture')?.querySelector('source[type="image/avif"]');
+            if (!posterOriginals.has(element)) {
+              posterOriginals.set(element, { src: element.getAttribute('src'), variants: avif?.getAttribute('srcset') });
+            }
+            const original = posterOriginals.get(element);
+            if (avif && src === original.src && original.variants) {
+              if (avif.getAttribute('srcset') !== original.variants) avif.setAttribute('srcset', original.variants);
+            } else if (avif?.hasAttribute('srcset')) avif.removeAttribute('srcset');
+            if (!src) element.removeAttribute('src');
+            else if (element.getAttribute('src') !== src) element.setAttribute('src', src);
+            return true;
+          };
+
           const writeLiveImage = (image, item) => {
             if (!(image instanceof HTMLImageElement) || !item?.src) return;
             image.hidden = false;
@@ -1802,6 +1826,7 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
               return;
             }
             if (value && typeof value === 'object' && value.__smu1MediaProjection === true && Array.isArray(value.paths)) {
+              if (projectHomePoster(element, binding, value.paths[0])) return;
               if (projectLiveCardCover(element, binding, value) || projectLiveGallery(element, value)) return;
               const items = (Array.isArray(value.items) ? value.items : value.paths)
                 .map((item) => typeof item === 'string' ? { src: item, alt: '', caption: '' } : item)

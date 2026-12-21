@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { homePosterControlLayout } from '../../src/admin/shell/home-poster-control.mjs';
 const poster = (width=1423) => ({ binding: { renderer: { family: 'home' }, ownerCollection: 'static-pages', recordSlug: 'home', role: 'home-hero-poster-desktop' }, rect: { left:0, top:0, right:width, bottom:758, width, height:758 } });
@@ -45,4 +46,42 @@ test('a matching poster never exceeds a narrow or empty visible canvas intersect
   for (const viewport of [{left:0,top:0,right:40,bottom:758},{left:1500,top:0,right:1600,bottom:758},{left:0,top:0,right:1423,bottom:30}]) {
     assert.deepEqual(homePosterControlLayout(row,[row,video(row)],viewport,92),{hidden:true});
   }
+});
+
+test('editing one home poster preserves the other and undo restores responsive desktop sources', async () => {
+  const layout = await readFile(new URL('../../src/layouts/PublicV2Layout.astro', import.meta.url), 'utf8');
+  const origin = layout.indexOf('const posterOriginals =');
+  const end = layout.indexOf('const writeLiveImage =', origin);
+  assert.ok(origin >= 0 && end > origin);
+  class Source {
+    constructor(attrs) { this.attrs = new Map(Object.entries(attrs)); }
+    hasAttribute(key) { return this.attrs.has(key); }
+    getAttribute(key) { return this.attrs.get(key) ?? null; }
+    setAttribute(key, value) { this.attrs.set(key, value); }
+    removeAttribute(key) { this.attrs.delete(key); }
+  }
+  const avif = new Source({ srcset: '/hero.avif 1440w' });
+  const mobile = new Source({ srcset: '/phone.jpg' });
+  class Image extends Source {
+    closest() { return { querySelector: () => avif }; }
+  }
+  const desktop = new Image({ src: '/hero.jpg' });
+  const project = new Function('HTMLImageElement', 'HTMLSourceElement',
+    layout.slice(origin, end) + ';return projectHomePoster;')(Image, Source);
+  const binding = poster().binding;
+  const phone = { ...binding, role: 'home-hero-poster-mobile' };
+  assert.equal(project(desktop, binding, '/hero.jpg'), true);
+  assert.equal(avif.getAttribute('srcset'), '/hero.avif 1440w');
+  assert.equal(project(mobile, phone, '/new-phone.jpg'), true);
+  assert.equal(project(desktop, binding, '/new.jpg'), true);
+  assert.equal(avif.getAttribute('srcset'), null);
+  assert.equal(desktop.getAttribute('src'), '/new.jpg');
+  assert.equal(mobile.getAttribute('srcset'), '/new-phone.jpg');
+  project(desktop, binding, '/hero.jpg');
+  assert.equal(avif.getAttribute('srcset'), '/hero.avif 1440w');
+  assert.equal(mobile.getAttribute('srcset'), '/new-phone.jpg');
+  project(mobile, phone, '/phone.jpg');
+  assert.equal(mobile.getAttribute('srcset'), '/phone.jpg');
+  assert.equal(project(desktop, { renderer: { family: 'catalog' } }, '/other.jpg'), false);
+  assert.equal(desktop.getAttribute('src'), '/hero.jpg');
 });
