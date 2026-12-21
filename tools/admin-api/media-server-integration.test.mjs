@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs/promises';
+import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -291,6 +292,41 @@ test('authenticated staging and hidden-record save promote JPEG and JSON in one 
   assert.equal(batch.items[0].status, 'promoted');
   assert.equal(batch.items[0].canonicalPath, staged.canonicalPath);
   assert.equal(Object.hasOwn(saved, 'published'), false);
+});
+
+test('interrupted and oversized uploads leave no staged bytes and the same photo can be retried', { timeout: 30000 }, async (t) => {
+  const contentRoot = await temporaryContentRoot(t);
+  const base = await startServer(t, contentRoot);
+  const auth = await login(base);
+  await new Promise((resolve, reject) => {
+    const upload = http.request(`${base}/media/staging`, {
+      method: 'POST',
+      headers: {
+        ...authenticatedHeaders(auth),
+        Expect: '100-continue',
+        'content-type': 'multipart/form-data; boundary=partial'
+      }
+    });
+    upload.once('continue', () => upload.write('--partial\r\n', () => upload.destroy()));
+    upload.once('error', (error) => {
+      if (error.code !== 'ECONNRESET' || !upload.destroyed) reject(error);
+    });
+    upload.once('response', () => reject(new Error('Unexpected response to interrupted upload.')));
+    upload.once('close', resolve);
+    upload.flushHeaders();
+  });
+  const file = { batchId: 'batch-retry', clientId: 'retry-photo', filename: 'photo.jpg', mime: 'image/jpeg' };
+  const oversized = await postStagedFile(base, auth, { ...file, bytes: Buffer.alloc(11 * 1024 * 1024) });
+  assert.equal(oversized.status, 413);
+  const failure = await oversized.json();
+  assert.equal(failure.code, 'MEDIA_BODY_TOO_LARGE');
+  assert.match(failure.error, /10 МБ/u);
+  const usage = await fetch(`${base}/media/staging/usage`, { headers: { cookie: auth.cookie } });
+  assert.equal((await usage.json()).bytes, 0);
+  assert.deepEqual(await uploadNames(contentRoot), []);
+  const retry = await postStagedFile(base, auth, { ...file, bytes: await jpegBytes() });
+  assert.equal(retry.status, 201);
+  assert.equal((await retry.json()).validation.format, 'jpeg');
 });
 
 test('corrupt JPEG, SVG and MIME mismatch are rejected before any permanent upload', { timeout: 30000 }, async (t) => {

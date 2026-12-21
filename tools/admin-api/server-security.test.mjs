@@ -150,7 +150,7 @@ async function expectStartupRejection(t, overrides) {
 async function request({ port, method = 'GET', pathname = '/api/admin/me', host, origin, cookie, csrf, body, headers = {} }) {
   const encodedBody = body === undefined
     ? null
-    : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body), 'utf8');
+    : Buffer.from(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body), 'utf8');
   const requestHeaders = {
     Host: host ?? `127.0.0.1:${port}`,
     Accept: 'application/json',
@@ -161,7 +161,7 @@ async function request({ port, method = 'GET', pathname = '/api/admin/me', host,
   if (csrf !== undefined) requestHeaders['X-Admin-CSRF'] = csrf;
   if (encodedBody) {
     requestHeaders['Content-Type'] ??= 'application/json';
-    requestHeaders['Content-Length'] = String(encodedBody.length);
+    if (!requestHeaders['Transfer-Encoding']) requestHeaders['Content-Length'] = String(encodedBody.length);
   }
 
   return new Promise((resolve, reject) => {
@@ -295,6 +295,37 @@ test('server accepts only exact loopback Host and Origin, including preflight', 
   assert.equal(preflight.headers['access-control-allow-credentials'], 'true');
   assert.match(preflight.headers['access-control-allow-headers'], /X-Admin-CSRF/u);
   assert.notEqual(preflight.headers['access-control-allow-origin'], '*');
+});
+
+test('JSON body limits count bytes, preserve the error response and allow retry', async (t) => {
+  const { port, origin } = await startServer(t);
+  const options = { port, origin, method: 'POST', pathname: '/api/admin/login' };
+  const credentials = JSON.stringify({ login: TEST_USERNAME, password: TEST_PASSWORD, note: 'данные' });
+  const exact = credentials + ' '.repeat(1_000_000 - Buffer.byteLength(credentials));
+  for (const headers of [{}, { 'Transfer-Encoding': 'chunked' }]) {
+    const response = await request({ ...options, headers, body: exact + ' ' });
+    assert.equal(response.status, 413);
+    assert.equal(response.json.code, 'JSON_BODY_TOO_LARGE');
+    assert.equal(response.json.details.maxBytes, 1_000_000);
+    assert.match(response.json.error, /не сохранены/u);
+    assert.equal(response.headers['set-cookie'], undefined);
+  }
+  for (const body of ['{', Buffer.from([0x22, 0xff, 0x22])]) {
+    const malformed = await request({ ...options, body });
+    assert.equal(malformed.status, 400);
+    assert.equal(malformed.json.code, 'INVALID_JSON_BODY');
+  }
+  const accepted = await request({ ...options, body: exact });
+  assert.equal(accepted.status, 200);
+  const preview = await request({
+    ...options,
+    pathname: '/api/admin/json-import/preview',
+    cookie: firstSetCookie(accepted).split(';')[0],
+    csrf: accepted.json.csrfToken,
+    body: ' '.repeat(12 * 1024 * 1024 + 1)
+  });
+  assert.equal(preview.status, 413);
+  assert.equal(preview.json.details.maxBytes, 12 * 1024 * 1024);
 });
 
 test('login returns strict HTTP cookie, CSRF token and no-store headers', async (t) => {

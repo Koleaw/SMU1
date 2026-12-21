@@ -10,6 +10,7 @@ import { MISSING_REVISION } from './content-store.mjs';
 import { createContentTransactionService, ContentTransactionError } from './transaction-service.mjs';
 import { revisionForBytes } from './transaction-engine.mjs';
 import { createMediaStagingService } from './media-staging.mjs';
+import { DEFAULT_MEDIA_LIMITS } from './media-validation.mjs';
 import { createMediaLibraryService } from './media-library.mjs';
 import { createLocalPreviewService } from './local-preview.mjs';
 import {
@@ -42,6 +43,7 @@ import {
 } from './content-validation.mjs';
 import {
   ADMIN_SESSION_COOKIE,
+  AdminSecurityError,
   LoginLimiter,
   MUTATING_METHODS,
   SessionStore,
@@ -134,7 +136,8 @@ const TRANSACTION_SINGLETONS = process.env.ADMIN_TEST_CONTENT_ROOT
   : DATA_SINGLETONS;
 
 const NAVIGATION_PATH = path.join(repoRoot, 'src', 'data', 'navigation.json');
-const MAX_RASTER_UPLOAD_SIZE = 10 * 1024 * 1024;
+const MAX_RASTER_UPLOAD_SIZE = DEFAULT_MEDIA_LIMITS.rasterMaxBytes;
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 const DEPLOY_TARGETS = new Set(['test', 'production']);
 const MAX_JSON_IMPORT_BODY_SIZE = 12 * 1024 * 1024;
 const API_CAPABILITIES = {
@@ -158,7 +161,9 @@ const PUBLISH_REFS = Object.freeze({
 });
 
 function formatUploadLimit(bytes) {
-  return Math.round(bytes / (1024 * 1024));
+  return bytes % (1024 * 1024) === 0
+    ? `${bytes / (1024 * 1024)} МБ`
+    : `${bytes.toLocaleString('ru-RU')} байт`;
 }
 
 function sendJson(res, statusCode, payload) {
@@ -601,49 +606,45 @@ function buildPublishReport(status, params = {}) {
   return lines.join('\n');
 }
 
-function readBody(req, maxBytes = 1_000_000) {
+function readRawBody(req, maxBytes, code, message) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
+    const rejectLimit = () => {
+      chunks.length = 0;
+      reject(new AdminSecurityError(message, { status: 413, code, details: { maxBytes } }));
+    };
+    req.once('error', reject);
+    // Drain excess data without retaining it. Destroying the socket here would
+    // turn the 413 into an ambiguous network error for the visual editor.
+    if (Number(req.headers['content-length']) > maxBytes) {
+      req.resume();
+      rejectLimit();
+      return;
+    }
     req.on('data', (chunk) => {
-      chunks.push(chunk);
+      if (size > maxBytes) return;
       size += chunk.length;
-      if (size > maxBytes) {
-        reject(new Error('Payload too large'));
-        req.destroy();
-      }
+      if (size > maxBytes) return rejectLimit();
+      chunks.push(chunk);
     });
-    req.on('end', () => {
-      const raw = Buffer.concat(chunks).toString('utf8');
-      if (!raw) {
-        resolve({});
-        return;
-      }
-      try {
-        resolve(JSON.parse(raw));
-      } catch {
-        reject(new Error('Invalid JSON body'));
-      }
+    req.once('end', () => {
+      if (size <= maxBytes) resolve(Buffer.concat(chunks, size));
     });
-    req.on('error', reject);
   });
 }
 
-function readRawBody(req, maxBytes = MAX_RASTER_UPLOAD_SIZE + 64 * 1024) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    let size = 0;
-    req.on('data', (chunk) => {
-      size += chunk.length;
-      if (size > maxBytes) {
-        reject(new Error(`Запрос слишком большой. Максимум ${formatUploadLimit(maxBytes)} MB.`));
-        return;
-      }
-      chunks.push(chunk);
+async function readBody(req, maxBytes = 1_000_000) {
+  const raw = await readRawBody(req, maxBytes, 'JSON_BODY_TOO_LARGE',
+    `Запрос JSON превышает ${formatUploadLimit(maxBytes)}. Изменения не сохранены. Уменьшите объём данных и повторите.`);
+  if (!raw.length) return {};
+  try {
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
+  } catch {
+    throw new AdminSecurityError('Не удалось прочитать JSON. Проверьте формат и кодировку UTF-8.', {
+      status: 400, code: 'INVALID_JSON_BODY'
     });
-    req.on('end', () => resolve(Buffer.concat(chunks)));
-    req.on('error', reject);
-  });
+  }
 }
 
 function sanitizeSlug(slug) {
@@ -2283,7 +2284,8 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 400, { error: 'Ожидается multipart/form-data', code: 'MEDIA_MULTIPART_REQUIRED' });
         return;
       }
-      const raw = await readRawBody(req, MAX_RASTER_UPLOAD_SIZE + 64 * 1024);
+      const raw = await readRawBody(req, MAX_RASTER_UPLOAD_SIZE + MULTIPART_OVERHEAD_BYTES, 'MEDIA_BODY_TOO_LARGE',
+        `Загрузка слишком большая. Выберите фото до ${formatUploadLimit(MAX_RASTER_UPLOAD_SIZE)} и повторите загрузку этого файла.`);
       const form = parseMultipartFormData(raw, contentType);
       if (form.files.length !== 1 || form.files[0].fieldName !== 'file') {
         sendJson(res, 400, { error: 'За один staging-запрос принимается ровно один файл.', code: 'MEDIA_FILE_COUNT_INVALID' });
