@@ -161,6 +161,13 @@
   line-height: 1.45;
 }
 .tool-demo { color: var(--tool-ink); order: -1; }
+/* The adapter inserts the fields first, then the result (in a worker for cutting).
+   Reserve the first screen and show controls only when their content exists. */
+.tool-app [data-fields]:empty { min-height: max(20rem, 100svh - 24rem); }
+.tool-app [data-fields]:empty + .tool-calculate,
+.tool-visual-panel:has([data-diagram]:empty),
+.tool-result-panel:has([data-summary]:empty):has([data-result-message][hidden]) .tool-details { display: none; }
+.tool-app:has([data-fields]:empty) .tool-status { justify-content: flex-end; }
 .tool-history, .tool-folder, .tool-row-undo { background: var(--tool-ground); margin-bottom: 16px; padding: 16px; }
 .tool-folder h2 { font-size: 20px; margin-bottom: 12px!important; }
 .tool-folder-item { padding: 14px 0; }
@@ -451,6 +458,7 @@ body>*:not(.tool-print){display:none!important}
   .tool-toolbar-actions { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .tool-toolbar-actions .tool-button { padding: 8px 6px!important; font-size: 13px; line-height: 1.25; }
   .tool-status { flex-direction: column; align-items: start; }
+  .tool-app:has([data-fields]:empty) .tool-status { min-height: calc(2lh + 28px); }
   .tool-row-actions { gap: 5px; }
   .tool-summary { gap: 16px 14px; padding: 16px; }
   .tool-app .tool-product-cards { grid-template-columns: 1fr; }
