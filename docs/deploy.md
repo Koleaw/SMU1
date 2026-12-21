@@ -71,7 +71,7 @@ Workflow `.github/workflows/deploy.yml` запускается для `preview`,
 Build job выполняет:
 
 1. checkout и вычисление deploy metadata;
-2. закреплённый Node.js 22.12.0 и `npm ci`;
+2. закреплённый Node.js 24.15.0 и `npm ci`;
 3. `npm run test:admin-h6:ci` — весь H6 Node-test DAG без браузера;
 4. контракты H6 evidence и `astro check`;
 5. `npm run build` (включая media preparation) и performance budgets;

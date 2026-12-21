@@ -129,7 +129,7 @@ $env:CHROME_PATH = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 npm run qa:final
 ```
 
-Требуются зависимости из lockfile, Git и Chromium с доступным DevTools Protocol. Node должен поддерживать глобальный WebSocket; CI использует Node 22.12.0. Для admin browser QA временная директория должна находиться вне репозитория и на том же диске Windows; текущий default — `E:/CodexTemp/smu1-admin-browser`. Backup drill сам проверяет место по размеру содержимого: минимум 1 ГиБ либо `3,25 × managedBytes + 256 МиБ`, если это больше. Локальные тестовые серверы запускаются на loopback; production-разрешения для QA не нужны.
+Требуются зависимости из lockfile, Git и Chromium с доступным DevTools Protocol. Node должен поддерживать глобальный WebSocket; CI использует Node 24.15.0. Для admin browser QA временная директория должна находиться вне репозитория и на том же диске Windows; текущий default — `E:/CodexTemp/smu1-admin-browser`. Backup drill сам проверяет место по размеру содержимого: минимум 1 ГиБ либо `3,25 × managedBytes + 256 МиБ`, если это больше. Локальные тестовые серверы запускаются на loopback; production-разрешения для QA не нужны.
 
 Ожидаемый полный артефакт содержит 237 HTML: 119 публичных, 112 дизайн-лаборатории и 6 совместимых закрытых страниц админки. Среди публичных — 115 canonical, 3 перенаправления и 404. Статический QA принимает `#add` только для существующего опубликованного товара, а H6 проверяет фактическое добавление в ведомость. Произвольные hashes продолжают проверяться как якоря.
 
@@ -137,7 +137,7 @@ npm run qa:final
 
 ### Воспроизводимая среда публичного обхода
 
-Jobs `public-runtime`, `public-inputs`, `public-actions`, `public-evidence`, `release` и `resume-evidence` используют официальный образ `mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27`. Digest OCI manifest проверен по байтам ответа Microsoft Container Registry. Браузер запускается из `/ms-playwright/chromium-1243/chrome-linux64/chrome`; preflight требует фактическую версию Chromium 153.0.8010.12 и marker контейнера. Версия Node остаётся 22.12.0 через setup-node.
+Jobs `public-runtime`, `public-inputs`, `public-actions`, `public-evidence`, `release` и `resume-evidence` используют официальный образ `mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27`. Digest OCI manifest проверен по байтам ответа Microsoft Container Registry. Браузер запускается из `/ms-playwright/chromium-1243/chrome-linux64/chrome`; preflight требует фактическую версию Chromium 153.0.8010.12 и marker контейнера. Версия Node остаётся 24.15.0 через setup-node.
 
 Это устраняет несовпадение пользовательских библиотек, шрифтов и браузера при поэтапном обновлении hosted runners GitHub. Ключ evidence сохраняет все прежние составляющие и реальную версию браузера. В контейнере идентификатор образа — закреплённый digest; вне контейнера сохраняется исходный ImageVersion/RUNNER_OS. Неверный образ, marker или путь браузера блокирует приёмку. При несовпадении входного ключа сохраняется диагностический файл, но обход не продолжается. Клиентские npm-зависимости не добавляются.
 
