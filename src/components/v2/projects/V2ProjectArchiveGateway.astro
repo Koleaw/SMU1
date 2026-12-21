@@ -375,7 +375,7 @@ const selectionBinding = bindingOwner ? adminBinding(Astro.url, {
     const responsiveSizes = root.dataset.gatewaySizes || '100vw';
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const connection = (navigator as Navigator & {
-      connection?: EventTarget & { saveData?: boolean };
+      connection?: EventTarget & { saveData?: boolean; effectiveType?: string };
     }).connection;
 
     const standbyPicture = document.createElement('picture');
@@ -425,21 +425,22 @@ const selectionBinding = bindingOwner ? adminBinding(Astro.url, {
       timer = 0;
     };
 
-    const isSaveDataEnabled = () => Boolean(connection?.saveData);
+    const hasLimitedConnection = () => Boolean(connection?.saveData)
+      || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType || '');
     const canRotate = () => (
       isVisible
       && !document.hidden
       && !isLinkFocused
       && !userPaused
       && !reducedMotion.matches
-      && !isSaveDataEnabled()
+      && !hasLimitedConnection()
       && !rotationUnavailable
     );
     const canPrepare = () => (
       isNearViewport
       && !document.hidden
       && !reducedMotion.matches
-      && !isSaveDataEnabled()
+      && !hasLimitedConnection()
       && !rotationUnavailable
     );
 
@@ -621,7 +622,7 @@ const selectionBinding = bindingOwner ? adminBinding(Astro.url, {
     };
 
     const syncState = () => {
-      if (reducedMotion.matches || isSaveDataEnabled()) {
+      if (reducedMotion.matches || hasLimitedConnection()) {
         stopClock();
         cancelTransition();
         toggle.hidden = true;

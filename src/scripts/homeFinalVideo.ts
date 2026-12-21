@@ -23,7 +23,7 @@ export const initializeHomeFinalVideo = (root: HTMLElement) => {
 
   const preferredSource = () => (mobile.matches || baselineFallback ? video.dataset.hfMobileSrc : video.dataset.hfDesktopSrc) || '';
   const autoplayAllowed = () => !reduced.matches && !connection?.saveData
-    && !['slow-2g', '2g'].includes(connection?.effectiveType || '') && !narrow.matches;
+    && !['slow-2g', '2g', '3g'].includes(connection?.effectiveType || '') && !narrow.matches;
   // Keep the editable poster still while positioning the inspector. The live
   // preview uses the same playback preferences as a visitor.
   const editing = () => import.meta.env?.DEV && document.documentElement.dataset.smu1EditorMode === 'edit';
@@ -107,7 +107,7 @@ export const initializeHomeFinalVideo = (root: HTMLElement) => {
       return;
     }
     if (released && shouldPlay() && status !== 'playing' && status !== 'loading') play();
-    else if (!shouldPlay()) unload();
+    else if (source && !shouldPlay()) unload();
     else render();
   };
   video.addEventListener('playing', () => {
@@ -177,7 +177,12 @@ export const initializeHomeFinalVideo = (root: HTMLElement) => {
       resumeOnVisible = status === 'playing' || status === 'loading';
       if (status === 'loading') unload();
       else video.pause();
-    } else if (resumeOnVisible) { resumeOnVisible = false; reconcile(); }
+    } else if (resumeOnVisible || (!source && status === 'idle')) {
+      // A background tab can finish its intro before its first visible frame.
+      // The observed hero may already intersect, with no second observer event.
+      resumeOnVisible = false;
+      reconcile();
+    }
   });
   window.addEventListener('pagehide', () => { clearLoadTimer(); video.pause(); });
   window.addEventListener('pageshow', (event) => { if (event.persisted) reconcile(); });

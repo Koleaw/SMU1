@@ -2,9 +2,10 @@
 import settings from '../../../content/site-settings/global.json';
 import home from '../../../content/static-pages/home.json';
 import { v2Href } from '../../../utils/v2Routes';
+import { resolveV2ResponsiveMedia } from '../../../utils/v2ResponsiveMedia';
 import { loadV2Directions } from '../../../utils/v2Directions';
 import { getV2Regions, getV2TelegramLabel } from '../../../utils/v2SiteSettings';
-  import { adminBinding, adminDisposition, adminListField, adminListItem } from '../../../admin/bindings/adminBinding';
+import { adminBinding, adminDisposition, adminListField, adminListItem, isLocalAdminCanvas } from '../../../admin/bindings/adminBinding';
 import HomeV2Footer from '../home-v2/HomeV2Footer.astro';
 import HomeV2Header from '../home-v2/HomeV2Header.astro';
 import { getHomeV2Presentation } from '../home-v2/homeV2Presentation';
@@ -13,6 +14,12 @@ import V2ResponsiveImage from '../V2ResponsiveImage.astro';
 import '../../../styles/v2/home-final.css';
 
 const path = (value: string) => v2Href(value, Astro.url.pathname);
+// The editor updates img.src in place. A prebuilt AVIF must not mask a replacement.
+const desktopPoster = isLocalAdminCanvas(Astro.url) ? null : resolveV2ResponsiveMedia(home.heroMediaPoster, 'poster');
+// A cover image also needs enough pixels to fill the height of a tall window.
+const posterSizes = desktopPoster?.width && desktopPoster.height
+  ? `max(100vw, ${Math.floor(10000 * desktopPoster.width / desktopPoster.height) / 100}vh)`
+  : '100vw';
 const copy = getHomeV2Presentation(home);
 const regionLine = getV2Regions(settings).join(' · ');
 const telegramLabel = getV2TelegramLabel(settings);
@@ -93,6 +100,13 @@ const globalHrefDisposition = (fieldPath: string, reason: string) => adminDispos
               projection: { kind: 'responsive-role', target: 'source.srcset' }
             })}
           />
+          {desktopPoster && desktopPoster.avif.length > 0 && (
+            <source
+              type="image/avif"
+              srcset={desktopPoster.avif.map(({ path: src, width }) => `${path(src)} ${width}w`).join(', ')}
+              sizes={posterSizes}
+            />
+          )}
           <img
             src={path(home.heroMediaPoster)}
             alt=""

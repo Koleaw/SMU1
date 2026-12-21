@@ -8,7 +8,10 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
 const { initializeHomeFinalVideo } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 
 // Exercise the actual lifecycle without requiring a visible optional menu.
-const fixture = ({ reduced = false, saveData = false, reject = false, controls = 0, deferPlaying = false } = {}) => {
+const fixture = ({
+  reduced = false, saveData = false, effectiveType = '4g', hidden = false,
+  reject = false, controls = 0, deferPlaying = false
+} = {}) => {
   const saved = new Map(['window', 'document', 'navigator', 'matchMedia', 'innerHeight', 'IntersectionObserver']
     .map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   const timers = new Set();
@@ -19,7 +22,8 @@ const fixture = ({ reduced = false, saveData = false, reject = false, controls =
     },
     clearTimeout(id) { clearTimeout(id); timers.delete(id); }
   });
-  const doc = Object.assign(new EventTarget(), { hidden: false, documentElement: { dataset: {} } });
+  const doc = Object.assign(new EventTarget(), { hidden, documentElement: { dataset: {} } });
+  const connection = Object.assign(new EventTarget(), { saveData, effectiveType });
   const hero = { dataset: {}, classList: { toggle() {} }, getBoundingClientRect: () => ({ top: 0, bottom: 768 }) };
   const toggles = Array.from({ length: controls }, () => Object.assign(new EventTarget(), {
     hidden: true, disabled: false, attributes: {}, label: { textContent: '' },
@@ -49,7 +53,7 @@ const fixture = ({ reduced = false, saveData = false, reject = false, controls =
   }
   win.IntersectionObserver = VisibilityObserver;
   const values = {
-    window: win, document: doc, navigator: { connection: { saveData } }, innerHeight: 768,
+    window: win, document: doc, navigator: { connection }, innerHeight: 768,
     matchMedia: (query) => Object.assign(new EventTarget(), { matches: query.includes('prefers-reduced-motion') && reduced }),
     IntersectionObserver: VisibilityObserver
   };
@@ -61,6 +65,8 @@ const fixture = ({ reduced = false, saveData = false, reject = false, controls =
   initializeHomeFinalVideo(root);
   return {
     hero, video, toggles, document: doc, setVisible: (isIntersecting) => visibility([{ isIntersecting }]),
+    setHidden(value) { doc.hidden = value; doc.dispatchEvent(new Event('visibilitychange')); },
+    setNetwork(type) { connection.effectiveType = type; connection.dispatchEvent(new Event('change')); },
     cleanup() {
       timers.forEach(clearTimeout);
       for (const [key, descriptor] of saved) {
@@ -89,17 +95,54 @@ test('home video initializes without optional controls and pauses outside the fi
   } finally { page.cleanup(); }
 });
 
-for (const profile of [{ reduced: true }, { saveData: true }]) {
+test('a background tab starts once on first reveal without another intersection event', () => {
+  const page = fixture({ hidden: true });
+  try {
+    page.setVisible(true);
+    assert.equal(page.video.src, '');
+    assert.equal(page.video.playCalls, 0);
+    page.setHidden(false);
+    assert.equal(page.hero.dataset.hfVideoState, 'playing');
+    page.setVisible(true);
+    assert.equal(page.video.playCalls, 1);
+  } finally { page.cleanup(); }
+});
+
+for (const profile of [
+  { reduced: true }, { saveData: true }, { effectiveType: 'slow-2g' }, { effectiveType: '2g' }, { effectiveType: '3g' }
+]) {
   test(`home video preserves the poster and makes no playback request: ${JSON.stringify(profile)}`, () => {
     const page = fixture(profile);
     try {
       assert.equal(page.video.src, '');
       assert.equal(page.video.playCalls, 0);
       page.setVisible(false); page.setVisible(true);
+      page.setHidden(true); page.setHidden(false);
       assert.equal(page.video.playCalls, 0);
     } finally { page.cleanup(); }
   });
 }
+
+test('3G stops automatic requests, while explicit playback and pause survive network changes', () => {
+  const page = fixture({ effectiveType: '3g', controls: 1 });
+  try {
+    assert.equal(page.video.src, '');
+    page.setNetwork('4g');
+    assert.equal(page.hero.dataset.hfVideoState, 'playing');
+    page.setNetwork('3g');
+    assert.equal(page.video.src, '');
+    assert.equal(page.video.paused, true);
+    page.toggles[0].dispatchEvent(new Event('click'));
+    assert.equal(page.hero.dataset.hfVideoState, 'playing');
+    page.setNetwork('2g');
+    assert.equal(page.video.paused, false);
+    page.toggles[0].dispatchEvent(new Event('click'));
+    page.setNetwork('4g');
+    page.setHidden(true); page.setHidden(false);
+    assert.equal(page.video.paused, true);
+    assert.equal(page.video.playCalls, 2);
+  } finally { page.cleanup(); }
+});
 
 test('autoplay denial returns to the poster without requiring a retry control', async () => {
   const page = fixture({ reject: true });
@@ -107,6 +150,7 @@ test('autoplay denial returns to the poster without requiring a retry control', 
     await Promise.resolve();
     assert.equal(page.video.paused, true);
     assert.equal(page.hero.dataset.hfVideoState, 'idle');
+    page.setHidden(true); page.setHidden(false);
     assert.equal(page.video.playCalls, 1);
   } finally { page.cleanup(); }
 });

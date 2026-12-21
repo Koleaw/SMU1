@@ -19,6 +19,8 @@ import V2PageTransition from '../components/v2/motion/V2PageTransition.astro';
 import FullPublicMotionRuntime from '../components/v2/motion/FullPublicMotionRuntime.astro';
 import ToolPublicMotionRuntime from '../components/v2/motion/ToolPublicMotionRuntime.astro';
 import siteSettings from '../content/site-settings/global.json';
+import homeSettings from '../content/static-pages/home.json';
+import { resolveV2ResponsiveMedia } from '../utils/v2ResponsiveMedia';
 import yandex from '../data/yandex.json';
 import { isProductionDeploy, isTestDeploy, NOINDEX_ROBOTS } from '../utils/deployEnvironment';
 import { loadV2TransitionRouteRegistryJson } from '../utils/v2RouteRegistry';
@@ -46,7 +48,7 @@ const {
   title,
   description,
   canonicalPath,
-  ogImage = '/assets/images/placeholders/og-default.svg',
+  ogImage,
   scope = getV2Scope(Astro.url.pathname),
   robots,
   noindex = false,
@@ -98,7 +100,12 @@ const isMetrikaEnabled = isProductionDeploy && !isSearchExcluded && !robotsConte
 const toAbsoluteUrl = (path: string) => /^https?:\/\//i.test(path)
   ? path
   : new URL(withBase(path), Astro.site).toString();
-const ogImageUrl = ogImage ? toAbsoluteUrl(ogImage) : '';
+// Link readers fetch a single image and cannot choose a srcset. Share the
+// matching JPEG/PNG derivative instead of sending a full-size camera original.
+const shareSource = ogImage?.trim() || (refreshTarget || noindex ? '' : homeSettings.heroMediaPoster);
+const shareMedia = shareSource?.startsWith('/') ? resolveV2ResponsiveMedia(shareSource, 'card') : null;
+const sharePreview = shareMedia?.fallback.filter(({ width, bytes }) => width >= 480 && bytes < 1_000_000).at(-1);
+const ogImageUrl = shareSource ? toAbsoluteUrl(sharePreview?.src ?? shareSource) : '';
 
 const siteRoot = new URL(withBase('/'), Astro.site).toString();
 const isHomePage = isProduction && productionV2Path(Astro.url.pathname) === '/';
@@ -151,6 +158,8 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
     {refreshTarget && !isEditorCanvas && <meta http-equiv="refresh" content={`0;url=${withBase(refreshTarget)}`} />}
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:site_name" content={siteSettings.companyName || 'СМУ-1'} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={pageDescription} />
     {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
@@ -326,7 +335,7 @@ const jsonLdGraph = [organizationData, websiteData, ...extraStructuredData].filt
       <link rel="stylesheet" href={stylesheetUrl(href)} data-v2-route-styles />
     ))}
     {isProduction && <link rel="stylesheet" href={stylesheetUrl(publicPolishUrl)} />}
-    {isProduction && <link rel="stylesheet" href={stylesheetUrl(ownerDirectionsUrl)} />}
+    {isProduction && !isHomePage && <link rel="stylesheet" href={stylesheetUrl(ownerDirectionsUrl)} />}
     {isEditorCanvas && (
       <style is:inline set:html={editorCanvasAffordancesCss} data-smu1-editor-canvas-styles />
     )}
