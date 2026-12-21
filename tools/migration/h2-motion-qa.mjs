@@ -747,6 +747,7 @@ const getTrace = () => evaluate(`(() => {
   catch { return []; }
 })()`);
 const stateSnapshot = () => evaluate(`(() => {
+  const sampledAt = Date.now();
   const html = document.documentElement;
   const overlay = document.querySelector('[data-v2-page-transition]');
   const sheet = overlay?.querySelector('[data-v2-page-sheet]');
@@ -798,6 +799,7 @@ const stateSnapshot = () => evaluate(`(() => {
   const critical = document.querySelector('[data-v2-page-critical]');
   const criticalImage = critical instanceof HTMLImageElement ? critical : critical?.querySelector('img');
   return {
+    sampledAt,
     href: location.href,
     pathname: location.pathname,
     pageBootstrap: html.dataset.v2PageBootstrap || '',
@@ -952,9 +954,10 @@ const fireRouteClick = (href, { double = false, label = 'Целевая стра
   link.removeAttribute('target');
   link.removeAttribute('download');
   delete link.dataset.v2Transition;
+  const clickedAt = Date.now();
   link.click();
   ${double ? 'link.click();' : ''}
-  return true;
+  return clickedAt;
 })()`);
 const readTokenEvents = () => storageEvents.filter((event) => event.key === HANDOFF_KEY);
 
@@ -1198,8 +1201,9 @@ const captureTransitionReplays = async ({
     await waitUntilUsable(6500);
     await resetTrace();
     storageEvents.length = 0;
-    const startedAt = Date.now();
-    await fireRouteClick(targetHref, {
+    // Trace rows use the browser clock. On Windows the Node clock can lead
+    // it by several ms, rejecting a synchronous covering event as stale.
+    const startedAt = await fireRouteClick(targetHref, {
       label: variant === 'calm' ? '' : classify(targetHref).canonicalLabel
     });
     const eventRow = await waitForTraceEvent(eventName, startedAt, phase === 'cover' ? 2500 : 12_000);
@@ -1209,10 +1213,12 @@ const captureTransitionReplays = async ({
         finalState: await stateSnapshot(), tokenEvents: [...readTokenEvents()] };
       continue;
     }
-    const remaining = eventRow.at + offset - Date.now();
-    if (remaining > 0) await delay(remaining);
-    const actualOffset = Date.now() - eventRow.at;
+    if (offset > 0) {
+      const remaining = eventRow.at + offset - await evaluate('Date.now()');
+      if (remaining > 0) await delay(remaining);
+    }
     const state = await stateSnapshot();
+    const actualOffset = state.sampledAt - eventRow.at;
     const timingEvidence = evaluateTransitionFrameEvidence({
       offset,
       actualOffset,
