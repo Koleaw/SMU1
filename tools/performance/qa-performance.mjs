@@ -391,6 +391,30 @@ record('manifest.transparent-source-alpha-fallback', alphaFailures.length === 0,
 
 const inventory = await inventoryArtifact(options.distRoot);
 const filesByPath = new Map(inventory.files.map((file) => [file.path, file]));
+// Check the actual release tree, including legacy uploads Astro copied even
+// when no content entry (and therefore no H5 manifest entry) points at them.
+// Never include metadata values or decoder messages in public CI logs.
+const privacyAudit = await mapLimit(
+  inventory.files.filter(({ extension }) => RASTER_EXTENSIONS.has(extension)),
+  6,
+  async (file) => {
+    try {
+      const meta = await sharp(file.absolute, { failOn: 'warning' }).metadata();
+      if (meta.exif?.length || meta.iptc?.length || meta.xmp?.length || meta.comments?.length) {
+        return { path: file.path, issue: 'Private metadata. Reimport a clean copy through the editor.' };
+      }
+    } catch {
+      return { path: file.path, issue: 'Unable to verify raster metadata.' };
+    }
+    return null;
+  }
+);
+const privacyFailures = privacyAudit.filter(Boolean);
+record('artifact.raster-metadata-privacy', privacyFailures.length === 0, {
+  audited: privacyAudit.length,
+  totalFailures: privacyFailures.length,
+  failures: privacyFailures.slice(0, 20)
+});
 const distManifest = filesByPath.get('_media/h5/manifest.json');
 if (distManifest) {
   const emittedManifestBuffer = await readFile(distManifest.absolute);
