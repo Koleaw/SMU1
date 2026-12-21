@@ -112,12 +112,11 @@ export function initPublicSearch(dialog) {
   let failed = false;
   let limit = 12;
   let descriptionLimit = 12;
-  let descriptionsOpen = false;
   let timer = 0;
   let results = [];
   const base = dialog.dataset.searchBase || '/';
 
-  const render = () => {
+  const render = (descriptionsOpen = false) => {
     const query = input.value.trim();
     clear.hidden = !query;
     suggestions.hidden = !!query;
@@ -180,16 +179,13 @@ export function initPublicSearch(dialog) {
       heading.className = 'v2-search__group-title';
       heading.textContent = `Также в описаниях · ${descriptionResults.length}`;
       group.append(heading);
-      if (titleResults.length) {
-        group.open = descriptionsOpen;
-        group.addEventListener('toggle', () => { descriptionsOpen = group.open; });
-      }
+      if (titleResults.length) group.open = descriptionsOpen;
       renderRows(descriptionResults, group, titleResults.length ? descriptionLimit : limit);
       if (titleResults.length && descriptionResults.length > descriptionLimit) {
         const button = document.createElement('button'); button.type = 'button'; button.className = 'v2-search__more';
         button.textContent = `Показать ещё (${Math.min(12, descriptionResults.length - descriptionLimit)})`;
         button.addEventListener('click', () => {
-          const previous = descriptionLimit; descriptionLimit += 12; descriptionsOpen = true; render();
+          const previous = descriptionLimit; descriptionLimit += 12; render(true);
           list.querySelectorAll('[data-search-descriptions] a')[previous]?.focus();
         }); group.append(button);
       }
@@ -221,7 +217,7 @@ export function initPublicSearch(dialog) {
     finally { clearTimeout(timeout); pending = false; render(); }
   };
 
-  const update = () => { limit = 12; descriptionLimit = 12; descriptionsOpen = false; render(); };
+  const update = () => { clearTimeout(timer); limit = 12; descriptionLimit = 12; render(); };
   input.addEventListener('input', () => {
     clearTimeout(timer);
     // Clear stale links at once, then wait briefly for the rest of the word.
@@ -237,7 +233,13 @@ export function initPublicSearch(dialog) {
     input.value = button.textContent; update(); input.focus();
   }));
   more.addEventListener('click', () => {
-    const previousLimit = limit; limit += 12; render(); list.querySelectorAll('a')[previousLimit]?.focus();
+    // Read the current state before replacing the list. A queued toggle
+    // event can still refer to the previous, already detached group.
+    const expanded = list.querySelector('details[data-search-descriptions]')?.open;
+    const previousLimit = limit;
+    limit += 12;
+    render(expanded);
+    list.querySelectorAll('a')[previousLimit]?.focus();
   });
   dialog.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;

@@ -64,6 +64,27 @@ test('native search arrows skip collapsed descriptions and enter them after expa
       assert.equal(await browser.evaluate(`document.activeElement===document.querySelectorAll('[data-search-results] > ol a')[12]`), true, 'pagination focuses the first new title');
       await key(); await key();
       assert.equal(await browser.evaluate(`document.activeElement===document.querySelector('input')`), true);
+
+      // The details element's toggle event is queued. A second action can
+      // rebuild the list before that event runs, in either direction.
+      for (const expanded of [true, false]) {
+        const state = await browser.evaluate(`(async () => {
+          document.querySelector('form').requestSubmit();
+          const details = document.querySelector('details');
+          if (!${expanded}) {
+            const opened = new Promise(done => details.addEventListener('toggle', done, { once: true }));
+            details.open = true;
+            await opened;
+          }
+          details.querySelector('summary').click();
+          document.querySelector('[data-search-more]').click();
+          return {
+            open: document.querySelector('details').open,
+            count: document.querySelector('[data-search-results] > ol').children.length
+          };
+        })()`);
+        assert.deepEqual(state, { open: expanded, count: 14 });
+      }
     } finally {
       await browser.close(); server.closeAllConnections();
       await new Promise(resolve => server.close(resolve));
