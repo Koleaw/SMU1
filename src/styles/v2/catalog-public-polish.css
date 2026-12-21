@@ -1,16 +1,14 @@
 /* This stylesheet is loaded only by the two catalog and two product layouts.
    Keep the shared header, transition scene and contact components independent. */
-.catalog-v2[data-direction-theme='furniture'] {
-  --direction-color: #253948;
-  --direction-hover: #142835;
-  --direction-tint: #f0f3f4;
-}
 .catalog-v2 #main-content {
   --catalog-space: clamp(48px, 5vw, 88px);
   --catalog-gap: clamp(18px, 1.8vw, 36px);
   --catalog-ink: #142431;
   --catalog-detail: #465967;
   --catalog-paper: #f0f4f6;
+}
+.catalog-v2[data-direction-theme='furniture'] #main-content {
+  --catalog-paper: var(--direction-tint);
 }
 
 /* Index and model introductions share a datum with the photograph. */
@@ -268,7 +266,7 @@
   padding: 0;
 }
 #main-content :is(.v2-category-card__body, .v2-product-card__body) {
-  padding: clamp(14px, 1.3vw, 24px) 0 0;
+  padding: clamp(16px, 1.35vw, 24px);
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -276,6 +274,9 @@
   gap: 6px;
   border: 0;
   min-width: 0;
+  overflow-wrap: anywhere;
+  /* Switch the text and its backing together, with no low-contrast fade. */
+  transition: none;
 }
 #main-content :is(.v2-product-card--no-media, .v2-category-card[data-v2-category-state='minimal']) {
   background: var(--catalog-paper);
@@ -360,7 +361,14 @@
   background: none;
   transition: translate .18s ease-out;
 }
+#main-content :is(.v2-product-card, .v2-category-card):is(:hover, :focus-visible) :is(.v2-category-card__body, .v2-product-card__body) {
+  --catalog-ink: #fff;
+  --catalog-detail: #fff;
+  color: #fff;
+  background: var(--direction-color, var(--hv2-action));
+}
 #main-content :is(.v2-product-card, .v2-category-card):is(:hover, :focus-visible) .v2-card-link {
+  color: #fff;
   text-decoration: underline;
   text-underline-offset: .22em;
 }
@@ -389,16 +397,16 @@
   #main-content .v2-category-card:not([data-v2-category-state='minimal']) {
     display: grid;
     grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
-    gap: 14px;
+    gap: 0;
     align-items: start;
   }
-  #main-content .v2-category-card__body { padding: 0; }
+  #main-content .v2-category-card__body { padding: 10px 12px; }
   #main-content .v2-category-card h3 { font-size: clamp(19px, 4.9vw, 24px); }
   #main-content .v2-category-card__description { font-size: 14px; }
   #main-content .v2-category-card .v2-card-link { margin: 0; font-size: 13px; }
   #main-content .v2-product-grid { column-gap: 14px; row-gap: 28px; }
   #main-content .v2-product-card h3 { font-size: clamp(18px, 4.6vw, 22px); }
-  #main-content .v2-product-card__body { padding-top: 10px; }
+  #main-content .v2-product-card__body { padding: 10px clamp(8px, 2.5vw, 14px); }
   #main-content .v2-product-card__description { font-size: 14px; line-height: 1.4; }
   #main-content .v2-product-card__footer { flex-direction: column; padding-top: 4px; }
   #main-content .v2-product-card--no-media .v2-product-card__body { padding: 14px; }
